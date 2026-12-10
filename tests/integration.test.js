@@ -324,4 +324,43 @@ describeWithDb('API against a real PostgreSQL database', () => {
       expect((await as(owner, request(app).get(`/api/tasks/${taskId}`))).status).toBe(404);
     });
   });
+
+  describe('profile and my tasks', () => {
+    it('lists only my tasks from projects I still belong to, open first and by due date', async () => {
+      const project = await as(owner, request(app).post('/api/projects')).send({ name: 'Mine' });
+      const projectId = project.body.id;
+      await as(owner, request(app).post(`/api/projects/${projectId}/members`)).send({ email: member.email });
+      const add = (body) => as(owner, request(app).post(`/api/projects/${projectId}/tasks`)).send(body);
+      await add({ title: 'No date', assignee_id: member.id });
+      await add({ title: 'Soon', assignee_id: member.id, due_date: '2027-01-10' });
+      await add({ title: 'Closed', assignee_id: member.id, status: 'done', due_date: '2026-01-01' });
+      await add({ title: 'For owner', assignee_id: owner.id });
+
+      const res = await as(member, request(app).get('/api/users/me/tasks'));
+      expect(res.status).toBe(200);
+      expect(res.body.map((t) => t.title)).toEqual(['Soon', 'No date', 'Closed']);
+      expect(res.body[0]).toMatchObject({ project_id: projectId, project_name: 'Mine', due_date: '2027-01-10' });
+
+      // Removing the member unassigns their tasks, so the list empties
+      await as(owner, request(app).delete(`/api/projects/${projectId}/members/${member.id}`));
+      expect((await as(member, request(app).get('/api/users/me/tasks'))).body).toEqual([]);
+    });
+
+    it('renames the user and changes the password with the current one', async () => {
+      const renamed = await as(member, request(app).put('/api/users/me')).send({ name: 'Mark Renamed' });
+      expect(renamed.body.user).toEqual({ id: member.id, name: 'Mark Renamed', email: member.email });
+
+      const wrong = await as(member, request(app).put('/api/users/me/password'))
+        .send({ current_password: 'nope-nope', new_password: 'NewPassword456!' });
+      expect(wrong.status).toBe(400);
+
+      const ok = await as(member, request(app).put('/api/users/me/password'))
+        .send({ current_password: member.password, new_password: 'NewPassword456!' });
+      expect(ok.status).toBe(204);
+      const login = await request(app).post('/api/auth/login').send({ email: member.email, password: 'NewPassword456!' });
+      expect(login.status).toBe(200);
+      expect(login.body.user.name).toBe('Mark Renamed');
+    });
+  });
 });
+

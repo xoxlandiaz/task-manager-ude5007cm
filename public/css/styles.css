@@ -20,6 +20,12 @@
   --cd-muted: #4a4766;
   --cd-border: #dcdcef;
   --cd-danger: #b42318;
+  /* Primary used as a foreground (links, outlined buttons, highlights).
+     Same as --cd-primary in light; lighter in dark so it stays readable. */
+  --cd-primary-fg: #4338ca;
+  --cd-primary-fg-rgb: 67, 56, 202;
+  --cd-primary-fg-hover: #3730a3;
+  --cd-primary-fg-hover-rgb: 55, 48, 163;
 
   /* Map our tokens onto Bootstrap's variables */
   --bs-primary: var(--cd-primary);
@@ -29,14 +35,30 @@
   --bs-secondary-color: var(--cd-muted);
   --bs-border-color: var(--cd-border);
   --bs-danger: var(--cd-danger);
-  --bs-link-color: var(--cd-primary);
-  --bs-link-color-rgb: var(--cd-primary-rgb);
-  --bs-link-hover-color: var(--cd-primary-dark);
-  --bs-link-hover-color-rgb: 55, 48, 163;
+  --bs-link-color: var(--cd-primary-fg);
+  --bs-link-color-rgb: var(--cd-primary-fg-rgb);
+  --bs-link-hover-color: var(--cd-primary-fg-hover);
+  --bs-link-hover-color-rgb: var(--cd-primary-fg-hover-rgb);
   --bs-focus-ring-color: rgba(var(--cd-primary-rgb), 0.35);
   --bs-border-radius: 0.5rem;
   --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --bs-body-line-height: 1.5;
+}
+
+/* Dark theme: theme.js sets data-bs-theme="dark" on <html>. Bootstrap swaps
+   its own colours; here we swap ours. Text pairs stay >= 4.5:1. */
+[data-bs-theme="dark"] {
+  --cd-bg: #0f1020;
+  --cd-surface: #181a33;
+  --cd-column: #1d1f3d;
+  --cd-text: #e7e7f6;
+  --cd-muted: #a6a5c3;
+  --cd-border: #33355e;
+  --cd-primary-fg: #a5b4fc;
+  --cd-primary-fg-rgb: 165, 180, 252;
+  --cd-primary-fg-hover: #c7d2fe;
+  --cd-primary-fg-hover-rgb: 199, 210, 254;
+  --bs-danger-rgb: 252, 165, 165;   /* .text-danger, e.g. "Overdue" */
 }
 
 /* ---------- 2. Typography ---------- */
@@ -62,8 +84,8 @@ h2, .h2 { font-size: 1.25rem; font-weight: 700; }
 }
 
 .btn-outline-primary {
-  --bs-btn-color: var(--cd-primary);
-  --bs-btn-border-color: var(--cd-primary);
+  --bs-btn-color: var(--cd-primary-fg);
+  --bs-btn-border-color: var(--cd-primary-fg);
   --bs-btn-hover-bg: var(--cd-primary);
   --bs-btn-hover-border-color: var(--cd-primary);
   --bs-btn-active-bg: var(--cd-primary-dark);
@@ -85,7 +107,7 @@ h2, .h2 { font-size: 1.25rem; font-weight: 700; }
   --bs-btn-disabled-color: #fff;
   --bs-btn-disabled-bg: var(--cd-accent);
   --bs-btn-disabled-border-color: var(--cd-accent);
-  --bs-btn-focus-shadow-rgb: 194, 65, 12;
+  --bs-btn-focus-shadow-rgb: 180, 83, 9;
 }
 
 /* ---------- 4. Forms ---------- */
@@ -94,14 +116,14 @@ h2, .h2 { font-size: 1.25rem; font-weight: 700; }
 
 /* The CDN build hard-codes the focus colour, so we set it here */
 .form-control:focus, .form-select:focus, .form-check-input:focus {
-  border-color: var(--cd-primary);
+  border-color: var(--cd-primary-fg);
   box-shadow: 0 0 0 0.25rem rgba(var(--cd-primary-rgb), 0.25);
 }
 .form-check-input:checked { background-color: var(--cd-primary); border-color: var(--cd-primary); }
 
 /* Visible keyboard focus on links and custom elements */
 a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
-  outline: 3px solid rgba(var(--cd-primary-rgb), 0.5);
+  outline: 3px solid rgba(var(--cd-primary-fg-rgb), 0.5);
   outline-offset: 2px;
   border-radius: 0.25rem;
 }
@@ -111,9 +133,16 @@ a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
 .navbar .nav-link { font-weight: 600; }
 .navbar-dark .nav-link.active { border-bottom: 2px solid #fff; }
 
+/* Light / dark switch in the navbar: shows the moon in light, the sun in dark */
+.theme-toggle { width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.theme-toggle .icon-sun,
+[data-bs-theme="dark"] .theme-toggle .icon-moon { display: none; }
+[data-bs-theme="dark"] .theme-toggle .icon-sun { display: inline; }
+
 /* Centered auth card (login / register) */
 .auth-wrapper { min-height: calc(100vh - 64px); display: flex; align-items: center; padding-block: 2rem; }
 .auth-card { max-width: 440px; width: 100%; }
+.profile-page { max-width: 640px; }
 
 .card { border-color: var(--cd-border); border-radius: 10px; }
 
@@ -124,7 +153,7 @@ a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
   text-decoration: none;
   transition: border-color 150ms ease;
 }
-.card-clickable:hover { border-color: var(--cd-primary); color: inherit; }
+.card-clickable:hover { border-color: var(--cd-primary-fg); color: inherit; }
 
 /* ---------- 6. Kanban board ---------- */
 .board-column {
@@ -134,6 +163,11 @@ a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
   min-height: 120px;
 }
 .board-column .card + .card { margin-top: 12px; }
+
+/* Drag and drop (project.js) */
+.card-task[draggable="true"] { cursor: grab; }
+.card-task.dragging { opacity: 0.5; }
+.board-column.drop-target { outline: 2px dashed var(--cd-primary-fg); outline-offset: -2px; }
 .card-task .card-title { font-size: 0.9375rem; font-weight: 600; margin-bottom: 0.5rem; }
 
 /* ---------- 7. Badges and avatars ---------- */
@@ -159,6 +193,7 @@ a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
 
 .progress { height: 8px; background: var(--cd-column); }
 .progress-bar { background-color: var(--cd-primary); }
+[data-bs-theme="dark"] .progress-bar { background-color: #818cf8; }
 
 /* Comment text keeps the user's line breaks */
 .comment-body { white-space: pre-wrap; overflow-wrap: anywhere; }

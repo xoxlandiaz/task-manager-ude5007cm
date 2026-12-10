@@ -58,6 +58,43 @@ class MockDb {
       return { rows: [{ id: user.id, name: user.name, email: user.email, created_at: user.created_at }], rowCount: 1 };
     }
 
+    if (/UPDATE users SET name = \$1 WHERE id = \$2/i.test(text)) {
+      const user = this.users.find((u) => u.id === Number(params[1]));
+      if (!user) return { rows: [], rowCount: 0 };
+      user.name = params[0];
+      return { rows: [{ id: user.id, name: user.name, email: user.email }], rowCount: 1 };
+    }
+
+    if (/UPDATE users SET password_hash = \$1 WHERE id = \$2/i.test(text)) {
+      const user = this.users.find((u) => u.id === Number(params[1]));
+      if (user) user.password_hash = params[0];
+      return { rows: [], rowCount: user ? 1 : 0 };
+    }
+
+    // Tasks assigned to a user across the projects they belong to
+    if (/FROM tasks t JOIN projects p ON p\.id = t\.project_id JOIN project_members pm ON pm\.project_id = t\.project_id AND pm\.user_id = t\.assignee_id WHERE t\.assignee_id = \$1/i.test(text)) {
+      const userId = Number(params[0]);
+      const rows = this.tasks
+        .filter((t) => t.assignee_id === userId
+          && this.projectMembers.some((pm) => pm.project_id === t.project_id && pm.user_id === userId))
+        .map((t) => ({
+          id: t.id,
+          project_id: t.project_id,
+          project_name: this.projects.find((p) => p.id === t.project_id).name,
+          title: t.title,
+          status: t.status,
+          priority: t.priority,
+          due_date: t.due_date,
+          created_at: t.created_at,
+          updated_at: t.updated_at,
+        }))
+        .sort((a, b) => (a.status === 'done') - (b.status === 'done')
+          || (a.due_date === null) - (b.due_date === null)
+          || String(a.due_date).localeCompare(String(b.due_date))
+          || a.id - b.id);
+      return { rows, rowCount: rows.length };
+    }
+
     // --- PROJECTS ---
     // List projects for user with computed counts
     if (/SELECT .* FROM projects p JOIN project_members pm ON pm\.project_id = p\.id AND pm\.user_id = \$1/i.test(text)) {

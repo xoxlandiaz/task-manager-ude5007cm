@@ -5,7 +5,7 @@
  * GET    /api/projects/:id/members       avatars + members panel + assignee list
  * GET    /api/projects/:id/tasks         cards in the three columns
  * POST   /api/projects/:id/tasks         "+ Add task"
- * PUT    /api/tasks/:id {status}         move a card with ← / →
+ * PUT    /api/tasks/:id {status}         move a card: drag it, or ← / →
  * POST   /api/projects/:id/members       add member by email (owner)
  * DELETE /api/projects/:id/members/:uid  remove member (owner) or leave (yourself)
  * PUT    /api/projects/:id               edit name/description (owner)
@@ -177,17 +177,33 @@
       })
       : null;
 
-    return el('article', { class: 'card card-task card-clickable position-relative' },
+    const card = el('article', { class: 'card card-task card-clickable position-relative', draggable: 'true' },
       el('div', { class: 'card-body p-3' },
-        // stretched-link makes the whole card clickable, buttons stay on top (z-2)
+        // stretched-link makes the whole card clickable, buttons stay on top (z-2).
+        // The link itself is not draggable, so a drag moves the card, not the URL.
         el('h3', { class: 'card-title' },
-          el('a', { class: 'stretched-link text-reset text-decoration-none', href: `task.html?id=${task.id}`, text: task.title })),
+          el('a', {
+            class: 'stretched-link text-reset text-decoration-none', href: `task.html?id=${task.id}`,
+            draggable: 'false', text: task.title,
+          })),
         el('div', { class: 'd-flex flex-wrap align-items-center gap-2' },
           Ui.priorityBadge(task.priority),
           due,
           el('span', { class: 'ms-auto' }),
           task.assignee_name ? Ui.avatar(task.assignee_name) : null),
         el('div', { class: 'd-flex gap-2 mt-2' }, moveButton(task, -1), moveButton(task, 1))));
+
+    card.addEventListener('dragstart', (event) => {
+      draggedTask = task;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(task.id)); // Firefox starts a drag only with data
+      card.classList.add('dragging');
+    });
+    card.addEventListener('dragend', () => {
+      draggedTask = null;
+      card.classList.remove('dragging');
+    });
+    return card;
   }
 
   function renderBoard() {
@@ -217,6 +233,32 @@
   }
 
   document.querySelectorAll('input[name="task-filter"]').forEach((radio) => radio.addEventListener('change', renderBoard));
+
+  // ---------- Drag and drop ----------
+  // A card can be dragged onto another column. The ← / → buttons stay: they
+  // work from the keyboard and on touch screens, where HTML5 drag and drop
+  // does not.
+  let draggedTask = null;
+
+  STATUSES.forEach((status) => {
+    const zone = document.querySelector(`[data-column="${status}"]`).closest('.board-column');
+    zone.addEventListener('dragover', (event) => {
+      if (!draggedTask) return; // ignore files or text dragged in from outside
+      event.preventDefault(); // allows the drop
+      event.dataTransfer.dropEffect = 'move';
+      zone.classList.add('drop-target');
+    });
+    zone.addEventListener('dragleave', (event) => {
+      if (!zone.contains(event.relatedTarget)) zone.classList.remove('drop-target');
+    });
+    zone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      zone.classList.remove('drop-target');
+      const task = draggedTask;
+      draggedTask = null;
+      if (task && task.status !== status) changeStatus(task, status);
+    });
+  });
 
   // ---------- New task ----------
   document.getElementById('add-task-button').addEventListener('click', () => {

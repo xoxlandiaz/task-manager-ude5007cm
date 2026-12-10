@@ -47,6 +47,9 @@ The token comes from register or login and is valid for `JWT_EXPIRES_IN` (defaul
 | POST | `/auth/login` | Sign in | anyone |
 | GET | `/auth/me` | Current user | signed in |
 | GET | `/users/me` | Current user (same as `/auth/me`) | signed in |
+| PUT | `/users/me` | Change my name | signed in |
+| PUT | `/users/me/password` | Change my password | signed in |
+| GET | `/users/me/tasks` | Tasks assigned to me in all my projects | signed in |
 | GET | `/projects` | My projects | signed in |
 | POST | `/projects` | Create a project | signed in |
 | GET | `/projects/:id` | One project | member |
@@ -126,6 +129,44 @@ There is no endpoint that lists users or looks one up by id, so one account cann
 ### GET /users/me
 
 Same response as `GET /auth/me`.
+
+### PUT /users/me
+
+Changes the current user's name. The email cannot be changed.
+
+```json
+{ "name": "Maria Petrova" }
+```
+
+`200` `{ token, user: { id, name, email } }`. The name is stored inside the JWT, so the client should store the new token. Errors: `400` (name empty or over 100 characters), `401`.
+
+### PUT /users/me/password
+
+```json
+{ "current_password": "Password123!", "new_password": "NewPassword456!" }
+```
+
+`204` on success. A wrong `current_password` is a `400` with `details: [{ field: "current_password", ... }]`, not a `401`, because the session itself is valid. `new_password` follows the sign-up rules (8 characters to 72 bytes). After too many refused attempts from one IP within 15 minutes (the `LOGIN_FAILURE_LIMIT` setting) the answer is `429`. Tokens issued before the change stay valid until they expire.
+
+### GET /users/me/tasks
+
+`200` array of the tasks assigned to the current user in projects they are a member of: open tasks first, then by `due_date` (tasks with no date last).
+
+```json
+[
+  {
+    "id": 5,
+    "project_id": 1,
+    "project_name": "Coursework UDE5007CM",
+    "title": "Build the API",
+    "status": "todo",
+    "priority": "high",
+    "due_date": "2026-12-01",
+    "created_at": "2026-11-12T05:13:35.345Z",
+    "updated_at": "2026-11-12T05:13:35.345Z"
+  }
+]
+```
 
 ## Projects
 

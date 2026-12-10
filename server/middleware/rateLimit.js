@@ -40,4 +40,15 @@ const registerLimiter = createLimiter(
   { skipFailedRequests: true }
 );
 
-module.exports = { createLimiter, loginLimiter, registerLimiter };
+// Password change: counts only refused attempts (wrong current password or an
+// invalid new one), so a stolen session cannot be used to guess the password.
+const passwordChangeLimiter = createLimiter(
+  config.loginFailureLimit,
+  'Too many failed password changes. Try again in 15 minutes.',
+  {
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (req, res) => res.statusCode < 400,
+  }
+);
+
+module.exports = { createLimiter, loginLimiter, registerLimiter, passwordChangeLimiter };

@@ -80,4 +80,19 @@ describe('Rate limits on /api/auth', () => {
     expect(blocked.status).toBe(429);
     expect(blocked.body.details).toEqual([]);
   });
+
+  it('blocks password changes after too many wrong current passwords', async () => {
+    const app = loadApp({ LOGIN_FAILURE_LIMIT: '2' });
+    const { token } = (await request(app).post('/api/auth/register').send(user)).body;
+    const change = (current) => request(app).put('/api/users/me/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ current_password: current, new_password: 'BetterPass456!' });
+
+    for (let i = 0; i < 2; i += 1) {
+      expect((await change('wrong-password')).status).toBe(400);
+    }
+    const blocked = await change(user.password);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toEqual({ error: 'Too many failed password changes. Try again in 15 minutes.', details: [] });
+  });
 });
