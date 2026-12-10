@@ -1,13 +1,14 @@
 # Деплой
 
-Два варианта, один и тот же код. Все настройки приложение берёт из переменных окружения (см. `.env.example`).
+Варианты ниже используют один и тот же код. Все настройки приложение берёт из переменных окружения (см. `.env.example`).
 
-| | Render (основной) | Свой сервер (VPS) |
-|---|---|---|
-| Файлы | `render.yaml` | `Dockerfile`, `docker-compose.yml`, `nginx/nginx.conf` |
-| Прокси и HTTPS | даёт Render | nginx + Let's Encrypt |
-| Статика `public/` | отдаёт Express | отдаёт nginx |
-| БД | Render PostgreSQL | контейнер `db`, порт наружу не открыт |
+| | Render (основной) | Render + Vercel | Свой сервер (VPS) |
+|---|---|---|---|
+| Файлы | `render.yaml` | `render.yaml`, `vercel.json` | `Dockerfile`, `docker-compose.yml`, `nginx/nginx.conf` |
+| Прокси и HTTPS | даёт Render | дают Render и Vercel | nginx + Let's Encrypt |
+| Статика `public/` | отдаёт Express | отдаёт Vercel (Render тоже) | отдаёт nginx |
+| API | Express на Render | Express на Render, браузер ходит туда напрямую (CORS) | Express за nginx |
+| БД | Render PostgreSQL | Render PostgreSQL | контейнер `db`, порт наружу не открыт |
 
 ## Что должно быть в приложении
 
@@ -22,34 +23,44 @@
 1. Render → **New → Blueprint** → подключить репозиторий `task-manager-ude5007cm`.
 2. Render прочитает `render.yaml` и создаст:
    - PostgreSQL `crewdo-db` (план free);
-   - веб-сервис `crewdo`: `npm ci` → `npm start`.
-   `DATABASE_URL` подставляется из базы автоматически, `JWT_SECRET` генерируется.
-3. Создать таблицы: в базе открыть **Connect → External Connection**, скопировать External Database URL и применить все миграции по порядку (001 → 006), затем при желании демо-данные:
+   - веб-сервис `crewdo`: `npm ci` → `npm run migrate && npm start`.
+   `DATABASE_URL` подставляется из базы автоматически, `JWT_SECRET` генерируется. Render спросит `CORS_ORIGIN`: если фронтенда на Vercel пока нет, оставить пустым (см. вариант 1б).
+3. Таблицы создаются сами: `npm run migrate` (`db/migrate.js`) при каждом старте применяет все миграции из `db/migrations/`. Все они безопасны для повторного запуска. Демо-данные по желанию, один раз: в базе открыть **Connect → External Connection**, скопировать External Database URL и выполнить
    ```
-   for f in db/migrations/*.sql; do psql "<External Database URL>" -v ON_ERROR_STOP=1 -f "$f"; done
-   psql "<External Database URL>" -f db/seeds/001_demo.sql
+   psql "<External Database URL>" -v ON_ERROR_STOP=1 -f db/seeds/001_demo.sql
    ```
-4. Открыть `https://crewdo-XXXX.onrender.com`. HTTPS включён сам.
+   У демо-пользователей общий известный пароль `Password123!`: на публичном сайте любой сможет под ними войти.
+4. Открыть `https://crewdo.onrender.com` (или `crewdo-XXXX.onrender.com`, если имя занято). HTTPS включён сам.
 
 Каждый push в `main` запускает автодеплой. Деплой стоит делать только при зелёном CI.
 
 Ограничения бесплатного плана: веб-сервис засыпает после ~15 минут простоя (первый запрос ~30–60 с — перед демо открыть сайт заранее); бесплатная PostgreSQL удаляется через 30 дней после создания — создавать её ближе к сдаче или перейти на платный план.
 
+## Вариант 1б. Фронтенд на Vercel, API и база на Render
+
+Vercel отдаёт статические страницы из `public/`, а браузер вызывает API на Render напрямую через CORS. Прокси Vercel → Render не используется намеренно: через прокси Render видел бы IP Vercel вместо IP посетителя, и лимиты на вход и регистрацию стали бы общими для всех пользователей.
+
+1. Сначала развернуть Render (вариант 1) и запомнить URL сервиса, например `https://crewdo.onrender.com`.
+2. Vercel → **Add New → Project** → импортировать репозиторий. Настройки сборки берутся из `vercel.json` (фреймворк не нужен, сборка `node scripts/vercel-build.js`, папка `public`).
+3. В **Environment Variables** проекта добавить `CREWDO_API_URL` = URL сервиса Render. Скрипт сборки запишет его в `public/js/config.js`. Без этой переменной или с адресом не на `onrender.com` сборка остановится с ошибкой: CSP в `vercel.json` разрешает запросы только к `https://*.onrender.com`.
+4. Deploy. Скопировать production-адрес проекта, например `https://crewdo.vercel.app`.
+5. На Render: сервис `crewdo` → **Environment** → `CORS_ORIGIN` = этот адрес (без `/` в конце; несколько адресов через запятую) → сохранить, сервис перезапустится.
+6. Открыть сайт на Vercel, войти и проверить, что проекты загружаются. Если в консоли браузера ошибка CORS, значит `CORS_ORIGIN` не совпадает с адресом сайта.
+
+Ограничения: preview-деплои Vercel получают другие адреса, и API их не пускает, пока адрес не добавлен в `CORS_ORIGIN`. Сайт на Render (`crewdo.onrender.com`) продолжает работать сам по себе.
+
 ## Обновление уже работающей базы
 
-Новые миграции на существующую базу сами не применяются: Render их не запускает, а docker compose выполняет `db/migrations/` только при первом создании тома. Применять миграцию нужно **до** выкатки нового кода. Старый код новую колонку просто не замечает, а новый код без неё падает с ошибкой 500 на каждом запросе.
+На Render ничего делать не нужно: `npm run migrate` при каждом старте применяет и новые миграции. Docker compose выполняет `db/migrations/` только при первом создании тома, поэтому там новую миграцию нужно применить **до** выкатки нового кода. Старый код новую колонку просто не замечает, а новый код без неё падает с ошибкой 500 на каждом запросе.
 
 Миграция `006_add_users_token_version.sql` (отзыв сессий при смене пароля) идемпотентна (`IF NOT EXISTS`) и выполняется мгновенно:
 
 ```
-# Render: External Database URL из Connect → External Connection
-psql "<External Database URL>" -v ON_ERROR_STOP=1 -f db/migrations/006_add_users_token_version.sql
-
 # docker compose: база уже запущена
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < db/migrations/006_add_users_token_version.sql
 ```
 
-Затем деплой нового кода (push в `main` или `docker compose up -d --build`). Токены, выданные до миграции, продолжают работать, так что пользователей не выкидывает.
+Затем деплой нового кода (`docker compose up -d --build`). Токены, выданные до миграции, продолжают работать, так что пользователей не выкидывает.
 
 ## Вариант 2. Свой сервер (docker compose + nginx)
 

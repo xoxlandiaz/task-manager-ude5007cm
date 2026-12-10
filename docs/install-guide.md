@@ -43,7 +43,7 @@ Stop: `Ctrl+C`, then `docker compose down` (add `-v` to delete the database).
    cp .env.example .env
    ```
    Edit `DATABASE_URL` and `JWT_SECRET` in `.env`.
-3. Apply all migrations from `db/migrations/*.sql` in order (001, 002, ...), then the optional demo data:
+3. Apply all migrations from `db/migrations/*.sql` in order (001, 002, ...), then the optional demo data. `npm run migrate` applies the migrations without psql (it reads `DATABASE_URL` from `.env`); the commands below do the same with psql:
    ```
    # macOS / Linux / Git Bash
    for f in db/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
@@ -92,5 +92,6 @@ CI runs it this way on every push.
 | `JWT_EXPIRES_IN` | token lifetime | `1d` |
 | `LOGIN_FAILURE_LIMIT` | wrong passwords allowed per IP in 15 minutes; `0` turns the limit off (default `10`). `npm test` always runs with both limits off | `10` |
 | `REGISTER_LIMIT` | accounts that can be created per IP in 15 minutes; `0` turns the limit off (default `20`) | `20` |
+| `CORS_ORIGIN` | origins of a frontend served elsewhere (e.g. Vercel) that may call the API, comma-separated; empty = same origin only | `https://crewdo.vercel.app` |
 
 Deployment: see [DEPLOY.md](../DEPLOY.md).

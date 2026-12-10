@@ -26,6 +26,12 @@ const config = {
   // suites register and log in far more often than a person would.
   loginFailureLimit: intFromEnv('LOGIN_FAILURE_LIMIT', nodeEnv === 'test' ? 0 : 10),
   registerLimit: intFromEnv('REGISTER_LIMIT', nodeEnv === 'test' ? 0 : 20),
+  // Origins of a frontend hosted elsewhere (e.g. https://crewdo.vercel.app),
+  // comma-separated. Trailing slashes are ignored.
+  corsOrigins: (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
 };
 
 module.exports = config;

@@ -8,8 +8,10 @@
  * - On 401 (no token / expired token) it clears the token and sends the user to login.
  *
  * Loaded with a plain <script> tag, so it exposes one global object: Api.
+ * The API address comes from js/config.js (empty = this same site).
  */
 const Api = (() => {
+  const API_URL = (window.CREWDO_API_URL || '').replace(/\/+$/, '');
   const TOKEN_KEY = 'crewdo_token';
   const USER_KEY = 'crewdo_user';
 
@@ -52,7 +54,7 @@ const Api = (() => {
 
     let response;
     try {
-      response = await fetch(`/api${path}`, {
+      response = await fetch(`${API_URL}/api${path}`, {
         method,
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
