@@ -6,7 +6,7 @@ Static files served by Express. Plain HTML + Bootstrap 5.3 (CDN) + vanilla JavaS
 
 | File | What it does |
 |------|--------------|
-| `index.html` | Landing page with links to log in and sign up. Only `js/theme.js`. |
+| `index.html` | Landing page with links to log in and sign up, feature illustrations and an animated board demo (`img/*.svg`). Only `js/theme.js`. |
 | `login.html`, `register.html` | Auth forms. Logic in `js/auth.js`. |
 | `dashboard.html` | "My projects": cards, search, role filter, "New project" modal. Logic in `js/dashboard.js`. |
 | `my-tasks.html` | "My tasks": every task assigned to me in all my projects, open first, by due date, with a filter. Logic in `js/my-tasks.js`. |

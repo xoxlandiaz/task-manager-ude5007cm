@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280" role="img" aria-labelledby="t d">
+  <title id="t">Crewdo board demo</title>
+  <desc id="d">A task card moves from To do to In progress and then to Done on a three-column board.</desc>
+  <style>
+    text { font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+    .col { fill: #eef0fb; }
+    .head { font-size: 13px; font-weight: 700; fill: #1e1b4b; }
+    .card { fill: #fff; stroke: #c7cbe8; }
+    .label { font-size: 12px; font-weight: 600; fill: #1f2937; }
+    .bar { fill: #e5e7eb; }
+    /* The moving card: waits in To do, slides to In progress, then to Done, then fades and starts again */
+    .mover { animation: move 9s ease-in-out infinite; }
+    .mover .card { stroke: #4338ca; stroke-width: 1.5; }
+    .tick { opacity: 0; animation: tick 9s ease-in-out infinite; }
+    @keyframes move {
+      0%, 18%   { transform: translate(0, 0); opacity: 1; }
+      30%, 52%  { transform: translate(152px, 0); }
+      64%, 88%  { transform: translate(304px, 0); opacity: 1; }
+      96%       { transform: translate(304px, 0); opacity: 0; }
+      100%      { transform: translate(0, 0); opacity: 0; }
+    }
+    @keyframes tick { 0%, 64% { opacity: 0; } 70%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .mover { animation: none; transform: translate(152px, 0); }
+      .tick { animation: none; }
+    }
+  </style>
+
+  <rect width="480" height="280" rx="16" fill="#f8f9fe"/>
+
+  <!-- Columns -->
+  <rect class="col" x="16" y="16" width="144" height="248" rx="10"/>
+  <rect class="col" x="168" y="16" width="144" height="248" rx="10"/>
+  <rect class="col" x="320" y="16" width="144" height="248" rx="10"/>
+  <text class="head" x="28" y="40">To do</text>
+  <text class="head" x="180" y="40">In progress</text>
+  <text class="head" x="332" y="40">Done</text>
+
+  <!-- Static cards -->
+  <g>
+    <rect class="card" x="26" y="124" width="124" height="52" rx="8"/>
+    <text class="label" x="36" y="145">Pick icons</text>
+    <rect x="36" y="155" width="34" height="12" rx="6" fill="#dcfce7"/>
+  </g>
+  <g>
+    <rect class="card" x="178" y="124" width="124" height="52" rx="8"/>
+    <text class="label" x="188" y="145">Build navbar</text>
+    <rect x="188" y="155" width="46" height="12" rx="6" fill="#fef3c7"/>
+  </g>
+  <g>
+    <rect class="card" x="330" y="124" width="124" height="52" rx="8"/>
+    <text class="label" x="340" y="145">Wireframes</text>
+    <rect x="340" y="155" width="34" height="12" rx="6" fill="#dcfce7"/>
+  </g>
+
+  <!-- Moving card -->
+  <g class="mover">
+    <rect class="card" x="26" y="56" width="124" height="56" rx="8"/>
+    <text class="label" x="36" y="78">Write copy</text>
+    <rect x="36" y="88" width="34" height="12" rx="6" fill="#fee2e2"/>
+    <rect class="bar" x="76" y="92" width="64" height="4" rx="2"/>
+    <circle class="tick" cx="136" cy="72" r="8" fill="#16a34a"/>
+    <path class="tick" d="M132 72l3 3 5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Cursor hint -->
+  <g class="mover" opacity="0.85">
+    <path d="M120 100l0 18 5-5 4 9 4-2-4-9 7 0z" fill="#1e1b4b" stroke="#fff" stroke-width="1.2"/>
+  </g>
+</svg>
