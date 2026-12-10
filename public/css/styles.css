@@ -1,5 +1,5 @@
 /*
- * TaskFlow — custom styles on top of Bootstrap 5.3.
+ * Crewdo — custom styles on top of Bootstrap 5.3.
  * Load order in every page: bootstrap.min.css → this file.
  * Bootstrap 5.3 reads most colours from CSS variables (--bs-*),
  * so we override variables instead of rewriting components.
@@ -7,42 +7,42 @@
 
 /* ---------- 1. Design tokens ---------- */
 :root {
-  /* Brand palette (style guide: "A · Teal Flat") */
-  --tf-primary: #0f766e;        /* white text on it ≈ 5.5:1 */
-  --tf-primary-rgb: 15, 118, 110;
-  --tf-primary-dark: #115e59;   /* hover / active */
-  --tf-accent: #c2410c;         /* one main call to action per screen */
-  --tf-accent-dark: #9a3412;
-  --tf-bg: #f3f7f6;
-  --tf-surface: #ffffff;
-  --tf-column: #e6efed;         /* kanban column background */
-  --tf-text: #13302e;
-  --tf-muted: #3e5552;
-  --tf-border: #d5e3e0;
-  --tf-danger: #b42318;
+  /* Brand palette (Crewdo: indigo + amber) */
+  --cd-primary: #4338ca;        /* white text on it ≈ 7.9:1 */
+  --cd-primary-rgb: 67, 56, 202;
+  --cd-primary-dark: #3730a3;   /* hover / active */
+  --cd-accent: #b45309;         /* one main call to action per screen; white text ≈ 5.0:1 */
+  --cd-accent-dark: #92400e;
+  --cd-bg: #f6f6fb;
+  --cd-surface: #ffffff;
+  --cd-column: #e9e9f6;         /* kanban column background */
+  --cd-text: #1e1b4b;
+  --cd-muted: #4a4766;
+  --cd-border: #dcdcef;
+  --cd-danger: #b42318;
 
   /* Map our tokens onto Bootstrap's variables */
-  --bs-primary: var(--tf-primary);
-  --bs-primary-rgb: var(--tf-primary-rgb);
-  --bs-body-bg: var(--tf-bg);
-  --bs-body-color: var(--tf-text);
-  --bs-secondary-color: var(--tf-muted);
-  --bs-border-color: var(--tf-border);
-  --bs-danger: var(--tf-danger);
-  --bs-link-color: var(--tf-primary);
-  --bs-link-color-rgb: var(--tf-primary-rgb);
-  --bs-link-hover-color: var(--tf-primary-dark);
-  --bs-link-hover-color-rgb: 17, 94, 89;
-  --bs-focus-ring-color: rgba(var(--tf-primary-rgb), 0.35);
+  --bs-primary: var(--cd-primary);
+  --bs-primary-rgb: var(--cd-primary-rgb);
+  --bs-body-bg: var(--cd-bg);
+  --bs-body-color: var(--cd-text);
+  --bs-secondary-color: var(--cd-muted);
+  --bs-border-color: var(--cd-border);
+  --bs-danger: var(--cd-danger);
+  --bs-link-color: var(--cd-primary);
+  --bs-link-color-rgb: var(--cd-primary-rgb);
+  --bs-link-hover-color: var(--cd-primary-dark);
+  --bs-link-hover-color-rgb: 55, 48, 163;
+  --bs-focus-ring-color: rgba(var(--cd-primary-rgb), 0.35);
   --bs-border-radius: 0.5rem;
-  --bs-body-font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --bs-body-line-height: 1.5;
 }
 
 /* ---------- 2. Typography ---------- */
 h1, .h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
 h2, .h2 { font-size: 1.25rem; font-weight: 700; }
-.text-muted, .text-body-secondary { color: var(--tf-muted) !important; }
+.text-muted, .text-body-secondary { color: var(--cd-muted) !important; }
 
 /* ---------- 3. Buttons ---------- */
 /* .btn-primary has its own --bs-btn-* variables, it ignores --bs-primary */
@@ -50,64 +50,64 @@ h2, .h2 { font-size: 1.25rem; font-weight: 700; }
 .btn-sm { min-height: 36px; }
 
 .btn-primary {
-  --bs-btn-bg: var(--tf-primary);
-  --bs-btn-border-color: var(--tf-primary);
-  --bs-btn-hover-bg: var(--tf-primary-dark);
-  --bs-btn-hover-border-color: var(--tf-primary-dark);
-  --bs-btn-active-bg: var(--tf-primary-dark);
-  --bs-btn-active-border-color: var(--tf-primary-dark);
-  --bs-btn-disabled-bg: var(--tf-primary);
-  --bs-btn-disabled-border-color: var(--tf-primary);
-  --bs-btn-focus-shadow-rgb: var(--tf-primary-rgb);
+  --bs-btn-bg: var(--cd-primary);
+  --bs-btn-border-color: var(--cd-primary);
+  --bs-btn-hover-bg: var(--cd-primary-dark);
+  --bs-btn-hover-border-color: var(--cd-primary-dark);
+  --bs-btn-active-bg: var(--cd-primary-dark);
+  --bs-btn-active-border-color: var(--cd-primary-dark);
+  --bs-btn-disabled-bg: var(--cd-primary);
+  --bs-btn-disabled-border-color: var(--cd-primary);
+  --bs-btn-focus-shadow-rgb: var(--cd-primary-rgb);
 }
 
 .btn-outline-primary {
-  --bs-btn-color: var(--tf-primary);
-  --bs-btn-border-color: var(--tf-primary);
-  --bs-btn-hover-bg: var(--tf-primary);
-  --bs-btn-hover-border-color: var(--tf-primary);
-  --bs-btn-active-bg: var(--tf-primary-dark);
-  --bs-btn-active-border-color: var(--tf-primary-dark);
-  --bs-btn-focus-shadow-rgb: var(--tf-primary-rgb);
+  --bs-btn-color: var(--cd-primary);
+  --bs-btn-border-color: var(--cd-primary);
+  --bs-btn-hover-bg: var(--cd-primary);
+  --bs-btn-hover-border-color: var(--cd-primary);
+  --bs-btn-active-bg: var(--cd-primary-dark);
+  --bs-btn-active-border-color: var(--cd-primary-dark);
+  --bs-btn-focus-shadow-rgb: var(--cd-primary-rgb);
 }
 
 /* Accent button: the single main action on a screen (+ New project, + Add task) */
 .btn-accent {
   --bs-btn-color: #fff;
-  --bs-btn-bg: var(--tf-accent);
-  --bs-btn-border-color: var(--tf-accent);
+  --bs-btn-bg: var(--cd-accent);
+  --bs-btn-border-color: var(--cd-accent);
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--tf-accent-dark);
-  --bs-btn-hover-border-color: var(--tf-accent-dark);
+  --bs-btn-hover-bg: var(--cd-accent-dark);
+  --bs-btn-hover-border-color: var(--cd-accent-dark);
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--tf-accent-dark);
-  --bs-btn-active-border-color: var(--tf-accent-dark);
+  --bs-btn-active-bg: var(--cd-accent-dark);
+  --bs-btn-active-border-color: var(--cd-accent-dark);
   --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: var(--tf-accent);
-  --bs-btn-disabled-border-color: var(--tf-accent);
+  --bs-btn-disabled-bg: var(--cd-accent);
+  --bs-btn-disabled-border-color: var(--cd-accent);
   --bs-btn-focus-shadow-rgb: 194, 65, 12;
 }
 
 /* ---------- 4. Forms ---------- */
-.form-control, .form-select { min-height: 44px; border-color: var(--tf-border); }
+.form-control, .form-select { min-height: 44px; border-color: var(--cd-border); }
 .form-label { font-weight: 600; }
 
 /* The CDN build hard-codes the focus colour, so we set it here */
 .form-control:focus, .form-select:focus, .form-check-input:focus {
-  border-color: var(--tf-primary);
-  box-shadow: 0 0 0 0.25rem rgba(var(--tf-primary-rgb), 0.25);
+  border-color: var(--cd-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--cd-primary-rgb), 0.25);
 }
-.form-check-input:checked { background-color: var(--tf-primary); border-color: var(--tf-primary); }
+.form-check-input:checked { background-color: var(--cd-primary); border-color: var(--cd-primary); }
 
 /* Visible keyboard focus on links and custom elements */
 a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
-  outline: 3px solid rgba(var(--tf-primary-rgb), 0.5);
+  outline: 3px solid rgba(var(--cd-primary-rgb), 0.5);
   outline-offset: 2px;
   border-radius: 0.25rem;
 }
 
 /* ---------- 5. Layout pieces ---------- */
-.navbar-brand { font-weight: 800; letter-spacing: -0.01em; }
+.navbar-brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 800; letter-spacing: -0.01em; }
 .navbar .nav-link { font-weight: 600; }
 .navbar-dark .nav-link.active { border-bottom: 2px solid #fff; }
 
@@ -115,7 +115,7 @@ a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
 .auth-wrapper { min-height: calc(100vh - 64px); display: flex; align-items: center; padding-block: 2rem; }
 .auth-card { max-width: 440px; width: 100%; }
 
-.card { border-color: var(--tf-border); border-radius: 10px; }
+.card { border-color: var(--cd-border); border-radius: 10px; }
 
 /* Project and task cards are fully clickable */
 .card-clickable {
@@ -124,11 +124,11 @@ a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
   text-decoration: none;
   transition: border-color 150ms ease;
 }
-.card-clickable:hover { border-color: var(--tf-primary); color: inherit; }
+.card-clickable:hover { border-color: var(--cd-primary); color: inherit; }
 
 /* ---------- 6. Kanban board ---------- */
 .board-column {
-  background: var(--tf-column);
+  background: var(--cd-column);
   border-radius: 12px;
   padding: 14px;
   min-height: 120px;
@@ -138,27 +138,27 @@ a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
 
 /* ---------- 7. Badges and avatars ---------- */
 .badge.priority-high   { background: #fee4e2; color: #912018; }
-.badge.priority-medium { background: #ffedd5; color: #9a3412; }
-.badge.priority-low    { background: var(--tf-column); color: var(--tf-text); }
+.badge.priority-medium { background: #fef3c7; color: #92400e; }
+.badge.priority-low    { background: var(--cd-column); color: var(--cd-text); }
 
 .avatar {
   width: 30px;
   height: 30px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #ccfbf1;
-  color: var(--tf-primary-dark);
+  background: #e0e7ff;
+  color: var(--cd-primary-dark);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 0.75rem;
   font-weight: 700;
 }
-.avatar-stack .avatar { border: 2px solid var(--tf-surface); }
+.avatar-stack .avatar { border: 2px solid var(--cd-surface); }
 .avatar-stack .avatar + .avatar { margin-left: -8px; }
 
-.progress { height: 8px; background: var(--tf-column); }
-.progress-bar { background-color: var(--tf-primary); }
+.progress { height: 8px; background: var(--cd-column); }
+.progress-bar { background-color: var(--cd-primary); }
 
 /* Comment text keeps the user's line breaks */
 .comment-body { white-space: pre-wrap; overflow-wrap: anywhere; }

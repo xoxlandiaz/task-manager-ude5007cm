@@ -6,10 +6,10 @@
  * constraints, the cascades and the updated_at trigger.
  *
  * It wipes every table, so it only runs when DATABASE_URL points at a database
- * whose name ends with "_test" (CI uses taskmanager_test) and the migrations
+ * whose name ends with "_test" (CI uses crewdo_test) and the migrations
  * from db/migrations/ are applied. Anywhere else the whole suite is skipped.
  *
- *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/taskmanager_test npm test
+ *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/crewdo_test npm test
  */
 function isTestDatabaseUrl(url) {
   try {

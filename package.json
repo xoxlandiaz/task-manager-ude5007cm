@@ -1,7 +1,7 @@
 {
-  "name": "task-manager",
+  "name": "crewdo",
   "version": "1.0.0",
-  "description": "Task & Project Management System (UDE5007CM): Node.js, Express, PostgreSQL, Bootstrap",
+  "description": "Crewdo: task and project management for teams (UDE5007CM): Node.js, Express, PostgreSQL, Bootstrap",
   "main": "server/server.js",
   "type": "commonjs",
   "scripts": {

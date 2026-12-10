@@ -21,15 +21,15 @@
 
 1. Render → **New → Blueprint** → подключить репозиторий `task-manager-ude5007cm`.
 2. Render прочитает `render.yaml` и создаст:
-   - PostgreSQL `task-manager-db` (план free);
-   - веб-сервис `task-manager`: `npm ci` → `npm start`.
+   - PostgreSQL `crewdo-db` (план free);
+   - веб-сервис `crewdo`: `npm ci` → `npm start`.
    `DATABASE_URL` подставляется из базы автоматически, `JWT_SECRET` генерируется.
 3. Создать таблицы: в базе открыть **Connect → External Connection**, скопировать External Database URL и применить все миграции по порядку (001 → 005), затем при желании демо-данные:
    ```
    for f in db/migrations/*.sql; do psql "<External Database URL>" -v ON_ERROR_STOP=1 -f "$f"; done
    psql "<External Database URL>" -f db/seeds/001_demo.sql
    ```
-4. Открыть `https://task-manager-XXXX.onrender.com`. HTTPS включён сам.
+4. Открыть `https://crewdo-XXXX.onrender.com`. HTTPS включён сам.
 
 Каждый push в `main` запускает автодеплой. Деплой стоит делать только при зелёном CI.
 

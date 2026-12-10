@@ -9,4 +9,4 @@
 | `rateLimit.test.js` | лимиты на вход и регистрацию (429) | мок |
 | `integration.test.js` | настоящий SQL, каскады, транзакции, триггер `updated_at` | настоящий PostgreSQL |
 
-`integration.test.js` очищает все таблицы, поэтому запускается только если имя базы в `DATABASE_URL` заканчивается на `_test` (в CI это `taskmanager_test`) и миграции применены. Иначе он пропускается. Как запустить локально: [docs/install-guide.md](../docs/install-guide.md).
+`integration.test.js` очищает все таблицы, поэтому запускается только если имя базы в `DATABASE_URL` заканчивается на `_test` (в CI это `crewdo_test`) и миграции применены. Иначе он пропускается. Как запустить локально: [docs/install-guide.md](../docs/install-guide.md).

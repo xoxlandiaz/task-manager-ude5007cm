@@ -1,6 +1,6 @@
-# Task & Project Management System (UDE5007CM)
+# Crewdo (UDE5007CM)
 
-Full-stack веб-приложение для управления проектами и задачами: Node.js, Express, PostgreSQL, Bootstrap.
+Crewdo — full-stack веб-приложение для управления проектами и задачами: Node.js, Express, PostgreSQL, Bootstrap.
 
 - Установка: [docs/install-guide.md](docs/install-guide.md)
 - Деплой: [DEPLOY.md](DEPLOY.md)

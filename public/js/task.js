@@ -29,7 +29,7 @@
 
   // ---------- Task ----------
   function renderTask() {
-    document.title = `${task.title} · TaskFlow`;
+    document.title = `${task.title} · Crewdo`;
     document.getElementById('crumb-task').textContent = task.title;
     const title = document.getElementById('task-title');
     title.classList.remove('placeholder-glow');

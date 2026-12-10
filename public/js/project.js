@@ -39,7 +39,7 @@
 
   // ---------- Header ----------
   function renderHeader() {
-    document.title = `${project.name} · TaskFlow`;
+    document.title = `${project.name} · Crewdo`;
     document.getElementById('crumb-name').textContent = project.name;
     const title = document.getElementById('project-name');
     title.classList.remove('placeholder-glow');
@@ -122,7 +122,7 @@
     } catch (error) {
       // 404: no such user, 409: already a member
       memberFormAlert.textContent = error.status === 404
-        ? 'No TaskFlow account uses this email.'
+        ? 'No Crewdo account uses this email.'
         : error.message;
       memberFormAlert.classList.remove('d-none');
     }

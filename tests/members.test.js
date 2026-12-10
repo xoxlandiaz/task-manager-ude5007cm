@@ -71,7 +71,7 @@ describe('Project Members API (/api/projects/:id/members)', () => {
         .send({ email: 'nonexistent@example.com' });
 
       expect(res.status).toBe(404);
-      expect(res.body.error).toBe('No TaskFlow account uses this email.');
+      expect(res.body.error).toBe('No Crewdo account uses this email.');
       expect(Array.isArray(res.body.details)).toBe(true);
     });
 

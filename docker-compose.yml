@@ -22,7 +22,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-taskmanager}
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-crewdo}
       DATABASE_SSL: "false"
     expose:
       - "3000"
@@ -36,7 +36,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-taskmanager}
+      POSTGRES_DB: ${POSTGRES_DB:-crewdo}
     volumes:
       - pgdata:/var/lib/postgresql/data
       # .sql-файлы выполняются один раз, при первом создании тома

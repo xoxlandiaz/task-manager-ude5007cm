@@ -342,7 +342,7 @@ async function addMember(req, res, next) {
 
     if (userRes.rows.length === 0) {
       return res.status(404).json({
-        error: 'No TaskFlow account uses this email.',
+        error: 'No Crewdo account uses this email.',
         details: [],
       });
     }

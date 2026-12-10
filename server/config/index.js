@@ -16,9 +16,9 @@ function intFromEnv(name, fallback) {
 const config = {
   port: parseInt(process.env.PORT, 10) || 3000,
   nodeEnv,
-  databaseUrl: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/taskmanager',
+  databaseUrl: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/crewdo',
   databaseSsl: process.env.DATABASE_SSL === 'true',
-  jwtSecret: process.env.JWT_SECRET || 'taskflow-default-secret-key-change-in-production',
+  jwtSecret: process.env.JWT_SECRET || 'crewdo-default-secret-key-change-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS, 10) || 10,
   // Brute-force protection for /api/auth, per client IP and 15-minute window.

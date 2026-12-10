@@ -44,6 +44,6 @@ describe('Health and Static File Serving', () => {
     const res = await request(app).get('/index.html');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/html/);
-    expect(res.text).toContain('TaskFlow');
+    expect(res.text).toContain('Crewdo');
   });
 });
