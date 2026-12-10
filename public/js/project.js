@@ -202,6 +202,8 @@
     card.addEventListener('dragend', () => {
       draggedTask = null;
       card.classList.remove('dragging');
+      // A drag cancelled with Esc may fire no dragleave: clear every highlight
+      document.querySelectorAll('.drop-target').forEach((zone) => zone.classList.remove('drop-target'));
     });
     return card;
   }

@@ -16,16 +16,25 @@
     alertBox.classList.add('d-none');
   }
 
+  let email = '';
+
   function fill(user) {
     profileForm.elements.name.value = user.name || '';
-    document.getElementById('profile-email').value = user.email || '';
-    document.getElementById('password-username').value = user.email || '';
+    email = user.email || '';
+    document.getElementById('profile-email').value = email;
+    document.getElementById('password-username').value = email;
+    const nameSlot = document.getElementById('user-name');
+    if (nameSlot && user.name) nameSlot.textContent = user.name;
   }
 
   // Show the stored copy at once, then the server's (the name may have been
-  // changed in another browser). If that request fails the stored copy stays.
-  fill(Api.getUser() || {});
-  Api.get('/users/me').then(({ user }) => fill(user), () => {});
+  // changed in another browser). The server's copy is skipped if the user has
+  // already started typing. If that request fails the stored copy stays.
+  const stored = Api.getUser() || {};
+  fill(stored);
+  Api.get('/users/me').then(({ user }) => {
+    if (profileForm.elements.name.value === (stored.name || '')) fill(user);
+  }, () => {});
 
   profileForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -40,7 +49,6 @@
     try {
       const { token, user } = await Api.put('/users/me', { name });
       Api.saveSession(token, user);
-      document.getElementById('user-name').textContent = user.name;
       fill(user);
       Ui.toast('Profile saved');
     } catch (error) {
@@ -76,6 +84,7 @@
         new_password: f.new_password.value,
       });
       passwordForm.reset();
+      document.getElementById('password-username').value = email; // reset() cleared it
       Ui.toast('Password changed');
     } catch (error) {
       Ui.showFormErrors(passwordForm, error, passwordAlert);
