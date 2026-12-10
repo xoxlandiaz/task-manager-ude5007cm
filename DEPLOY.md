@@ -24,7 +24,7 @@
    - PostgreSQL `crewdo-db` (план free);
    - веб-сервис `crewdo`: `npm ci` → `npm start`.
    `DATABASE_URL` подставляется из базы автоматически, `JWT_SECRET` генерируется.
-3. Создать таблицы: в базе открыть **Connect → External Connection**, скопировать External Database URL и применить все миграции по порядку (001 → 005), затем при желании демо-данные:
+3. Создать таблицы: в базе открыть **Connect → External Connection**, скопировать External Database URL и применить все миграции по порядку (001 → 006), затем при желании демо-данные:
    ```
    for f in db/migrations/*.sql; do psql "<External Database URL>" -v ON_ERROR_STOP=1 -f "$f"; done
    psql "<External Database URL>" -f db/seeds/001_demo.sql

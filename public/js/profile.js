@@ -3,7 +3,8 @@
  *
  * GET /api/users/me           fresh name and email
  * PUT /api/users/me {name}    rename; the reply carries a new token with the new name
- * PUT /api/users/me/password  change password (needs the current one)
+ * PUT /api/users/me/password  change password (needs the current one); ends
+ *                             every other session, this one gets a new token
  */
 (() => {
   const profileForm = document.getElementById('profile-form');
@@ -67,7 +68,14 @@
       f.current_password.classList.add('is-invalid');
       valid = false;
     }
+    const newFeedback = f.new_password.parentElement.querySelector('.invalid-feedback');
     if (f.new_password.value.length < 8) {
+      newFeedback.textContent = 'Use at least 8 characters.';
+      f.new_password.classList.add('is-invalid');
+      valid = false;
+    } else if (new TextEncoder().encode(f.new_password.value).length > 72) {
+      // bcrypt reads only 72 bytes; the server refuses longer passwords too
+      newFeedback.textContent = 'The password is too long (maximum 72 bytes).';
       f.new_password.classList.add('is-invalid');
       valid = false;
     } else if (f.confirm_password.value !== f.new_password.value) {
@@ -79,13 +87,14 @@
     const button = passwordForm.querySelector('button[type="submit"]');
     button.disabled = true;
     try {
-      await Api.put('/users/me/password', {
+      const { token, user } = await Api.put('/users/me/password', {
         current_password: f.current_password.value,
         new_password: f.new_password.value,
       });
+      Api.saveSession(token, user); // the old token no longer works
       passwordForm.reset();
       document.getElementById('password-username').value = email; // reset() cleared it
-      Ui.toast('Password changed');
+      Ui.toast('Password changed. Other devices have been logged out.');
     } catch (error) {
       Ui.showFormErrors(passwordForm, error, passwordAlert);
     } finally {

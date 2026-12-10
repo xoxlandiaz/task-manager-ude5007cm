@@ -2,21 +2,25 @@ const pool = require('../db/pool');
 const { hashPassword, comparePassword } = require('../utils/password');
 const { signToken } = require('../utils/jwt');
 
+// { token, user } for a users row; token_version goes into the token only.
+function session(row) {
+  const user = { id: row.id, name: row.name, email: row.email };
+  return { token: signToken({ ...user, ver: row.token_version }), user };
+}
+
 // PUT /api/users/me — change the display name. The name is also inside the
 // JWT, so a fresh token comes back for the client to store.
 async function updateProfile(req, res, next) {
   try {
     const name = req.body.name.trim();
     const result = await pool.query(
-      'UPDATE users SET name = $1 WHERE id = $2 RETURNING id, name, email',
+      'UPDATE users SET name = $1 WHERE id = $2 RETURNING id, name, email, token_version',
       [name, req.user.id]
     );
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'User not found', details: [] });
     }
-    const user = result.rows[0];
-    const token = signToken({ id: user.id, email: user.email, name: user.name });
-    return res.json({ token, user });
+    return res.json(session(result.rows[0]));
   } catch (err) {
     next(err);
   }
@@ -24,6 +28,8 @@ async function updateProfile(req, res, next) {
 
 // PUT /api/users/me/password — needs the current password. A wrong one is a
 // 400 on the field, not a 401: the session itself is still valid.
+// Raising token_version ends every other session (a stolen token included);
+// this browser gets a new token and stays logged in.
 async function changePassword(req, res, next) {
   try {
     const { current_password: currentPassword, new_password: newPassword } = req.body;
@@ -38,8 +44,12 @@ async function changePassword(req, res, next) {
       });
     }
     const passwordHash = await hashPassword(newPassword);
-    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, req.user.id]);
-    return res.status(204).end();
+    const updated = await pool.query(
+      `UPDATE users SET password_hash = $1, token_version = token_version + 1
+       WHERE id = $2 RETURNING id, name, email, token_version`,
+      [passwordHash, req.user.id]
+    );
+    return res.json(session(updated.rows[0]));
   } catch (err) {
     next(err);
   }

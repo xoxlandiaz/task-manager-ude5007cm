@@ -354,9 +354,15 @@ describeWithDb('API against a real PostgreSQL database', () => {
         .send({ current_password: 'nope-nope', new_password: 'NewPassword456!' });
       expect(wrong.status).toBe(400);
 
+      const oldToken = member.token;
       const ok = await as(member, request(app).put('/api/users/me/password'))
         .send({ current_password: member.password, new_password: 'NewPassword456!' });
-      expect(ok.status).toBe(204);
+      expect(ok.status).toBe(200);
+      const version = await pool.query('SELECT token_version FROM users WHERE id = $1', [member.id]);
+      expect(version.rows[0].token_version).toBe(1);
+      expect((await request(app).get('/api/projects').set('Authorization', `Bearer ${oldToken}`)).status).toBe(401);
+      member.token = ok.body.token;
+      expect((await as(member, request(app).get('/api/projects'))).status).toBe(200);
       const login = await request(app).post('/api/auth/login').send({ email: member.email, password: 'NewPassword456!' });
       expect(login.status).toBe(200);
       expect(login.body.user.name).toBe('Mark Renamed');

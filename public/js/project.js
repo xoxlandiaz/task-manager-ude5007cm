@@ -220,7 +220,14 @@
     });
   }
 
+  // Tasks whose move is still being saved. A second move of the same card
+  // waits for the first: otherwise a failed first request could "undo" the
+  // card back to a status the server never had.
+  const savingMoves = new Set();
+
   async function changeStatus(task, status) {
+    if (savingMoves.has(task.id)) return;
+    savingMoves.add(task.id);
     const previous = task.status;
     task.status = status; // update the screen first, undo if the server says no
     renderBoard();
@@ -231,6 +238,8 @@
       task.status = previous;
       renderBoard();
       Ui.toast(`Could not move the task. ${error.message}`);
+    } finally {
+      savingMoves.delete(task.id);
     }
   }
 

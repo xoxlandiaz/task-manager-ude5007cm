@@ -26,7 +26,7 @@ The token comes from register or login and is valid for `JWT_EXPIRES_IN` (defaul
 | Status | Meaning |
 |---|---|
 | `400` | Invalid input: a field failed validation, the JSON is malformed, an id in the URL is not a positive integer, or a text contains the NUL character |
-| `401` | Missing, invalid or expired token; wrong email or password on login |
+| `401` | Missing, invalid or expired token, or a token ended by a password change; wrong email or password on login |
 | `403` | Signed in, but not allowed: not a member of the project, or the action is for the owner only |
 | `404` | The project, task, comment or user does not exist |
 | `409` | Already exists: the email is registered, or the user is already a member |
@@ -146,7 +146,9 @@ Changes the current user's name. The email cannot be changed.
 { "current_password": "Password123!", "new_password": "NewPassword456!" }
 ```
 
-`204` on success. A wrong `current_password` is a `400` with `details: [{ field: "current_password", ... }]`, not a `401`, because the session itself is valid. `new_password` follows the sign-up rules (8 characters to 72 bytes). After too many refused attempts from one IP within 15 minutes (the `LOGIN_FAILURE_LIMIT` setting) the answer is `429`. Tokens issued before the change stay valid until they expire.
+`200` `{ token, user: { id, name, email } }`. The change ends every other session: each JWT carries a version (`ver`) that must match `users.token_version`, and a password change raises it, so all tokens issued earlier (a stolen one included) get `401` from then on. The client should store the new token to stay logged in.
+
+A wrong `current_password` is a `400` with `details: [{ field: "current_password", ... }]`, not a `401`, because the session itself is valid. `new_password` follows the sign-up rules (8 characters to 72 bytes). After too many refused attempts from one IP within 15 minutes (the `LOGIN_FAILURE_LIMIT` setting) the answer is `429`; server errors are not counted.
 
 ### GET /users/me/tasks
 

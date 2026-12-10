@@ -51,12 +51,44 @@ describe('Profile and my tasks (/api/users/me)', () => {
 
     it('changes the password when the current one is right', async () => {
       const res = await change({ current_password: 'Password123!', new_password: 'BetterPass456!' });
-      expect(res.status).toBe(204);
+      expect(res.status).toBe(200);
+      expect(res.body.user).toEqual({ id: user.id, name: 'Test User', email: 'test@example.com' });
 
       const oldLogin = await request(app).post('/api/auth/login').send({ email: 'test@example.com', password: 'Password123!' });
       expect(oldLogin.status).toBe(401);
       const newLogin = await request(app).post('/api/auth/login').send({ email: 'test@example.com', password: 'BetterPass456!' });
       expect(newLogin.status).toBe(200);
+    });
+
+    it('ends every older session and keeps this browser logged in with the new token', async () => {
+      const otherDevice = (await request(app).post('/api/auth/login')
+        .send({ email: 'test@example.com', password: 'Password123!' })).body.token;
+
+      const res = await change({ current_password: 'Password123!', new_password: 'BetterPass456!' });
+      expect(verifyToken(res.body.token)).toMatchObject({ id: user.id, ver: 1 });
+
+      for (const old of [token, otherDevice]) {
+        const stale = await auth(request(app).get('/api/projects'), old);
+        expect(stale.status).toBe(401);
+        expect(stale.body.error).toBe('Your session has ended. Please log in again.');
+      }
+      expect((await auth(request(app).get('/api/projects'), res.body.token)).status).toBe(200);
+
+      // A rename keeps the version, so the renamed token stays valid
+      const renamed = await auth(request(app).put('/api/users/me'), res.body.token).send({ name: 'Renamed' });
+      expect((await auth(request(app).get('/api/projects'), renamed.body.token)).status).toBe(200);
+      expect((await auth(request(app).get('/api/projects'), res.body.token)).status).toBe(200);
+    });
+
+    it('accepts tokens issued before token_version existed (no ver) as version 0', async () => {
+      const { signToken } = require('../server/utils/jwt');
+      const legacy = signToken({ id: user.id, email: user.email, name: user.name });
+      expect((await auth(request(app).get('/api/projects'), legacy)).status).toBe(200);
+    });
+
+    it('refuses a valid token for an account that no longer exists', async () => {
+      mockDb.users = [];
+      expect((await auth(request(app).get('/api/projects'))).status).toBe(401);
     });
 
     it('refuses a wrong current password with 400 on that field, not 401', async () => {

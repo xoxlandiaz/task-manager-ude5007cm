@@ -9,6 +9,7 @@
 | `003_create_project_members.sql` | участники проектов (M:N), роль owner/member |
 | `004_create_tasks.sql` | задачи: статус, приоритет, срок, исполнитель |
 | `005_create_comments.sql` | комментарии к задачам |
+| `006_add_users_token_version.sql` | `users.token_version`: смена пароля отзывает старые токены |
 
 Применить вручную к локальной базе:
 

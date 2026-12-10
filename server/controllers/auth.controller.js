@@ -20,12 +20,12 @@ async function register(req, res, next) {
 
     const passwordHash = await hashPassword(password);
     const result = await pool.query(
-      'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email, created_at',
+      'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email, token_version, created_at',
       [name, email, passwordHash]
     );
 
     const user = result.rows[0];
-    const token = signToken({ id: user.id, email: user.email, name: user.name });
+    const token = signToken({ id: user.id, email: user.email, name: user.name, ver: user.token_version });
 
     return res.status(201).json({
       token,
@@ -51,7 +51,7 @@ async function login(req, res, next) {
     const { password } = req.body;
 
     const result = await pool.query(
-      'SELECT id, name, email, password_hash FROM users WHERE email = $1',
+      'SELECT id, name, email, password_hash, token_version FROM users WHERE email = $1',
       [email]
     );
 
@@ -71,7 +71,7 @@ async function login(req, res, next) {
       });
     }
 
-    const token = signToken({ id: user.id, email: user.email, name: user.name });
+    const token = signToken({ id: user.id, email: user.email, name: user.name, ver: user.token_version });
 
     return res.json({
       token,

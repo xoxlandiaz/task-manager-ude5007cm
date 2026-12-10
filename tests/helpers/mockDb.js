@@ -52,23 +52,29 @@ class MockDb {
         name,
         email: email.toLowerCase(),
         password_hash,
+        token_version: 0,
         created_at: new Date().toISOString(),
       };
       this.users.push(user);
-      return { rows: [{ id: user.id, name: user.name, email: user.email, created_at: user.created_at }], rowCount: 1 };
+      return {
+        rows: [{ id: user.id, name: user.name, email: user.email, token_version: 0, created_at: user.created_at }],
+        rowCount: 1,
+      };
     }
 
     if (/UPDATE users SET name = \$1 WHERE id = \$2/i.test(text)) {
       const user = this.users.find((u) => u.id === Number(params[1]));
       if (!user) return { rows: [], rowCount: 0 };
       user.name = params[0];
-      return { rows: [{ id: user.id, name: user.name, email: user.email }], rowCount: 1 };
+      return { rows: [{ id: user.id, name: user.name, email: user.email, token_version: user.token_version }], rowCount: 1 };
     }
 
-    if (/UPDATE users SET password_hash = \$1 WHERE id = \$2/i.test(text)) {
+    if (/UPDATE users SET password_hash = \$1, token_version = token_version \+ 1 WHERE id = \$2/i.test(text)) {
       const user = this.users.find((u) => u.id === Number(params[1]));
-      if (user) user.password_hash = params[0];
-      return { rows: [], rowCount: user ? 1 : 0 };
+      if (!user) return { rows: [], rowCount: 0 };
+      user.password_hash = params[0];
+      user.token_version += 1;
+      return { rows: [{ id: user.id, name: user.name, email: user.email, token_version: user.token_version }], rowCount: 1 };
     }
 
     // Tasks assigned to a user across the projects they belong to
