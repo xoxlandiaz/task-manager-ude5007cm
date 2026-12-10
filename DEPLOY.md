@@ -35,6 +35,22 @@
 
 Ограничения бесплатного плана: веб-сервис засыпает после ~15 минут простоя (первый запрос ~30–60 с — перед демо открыть сайт заранее); бесплатная PostgreSQL удаляется через 30 дней после создания — создавать её ближе к сдаче или перейти на платный план.
 
+## Обновление уже работающей базы
+
+Новые миграции на существующую базу сами не применяются: Render их не запускает, а docker compose выполняет `db/migrations/` только при первом создании тома. Применять миграцию нужно **до** выкатки нового кода. Старый код новую колонку просто не замечает, а новый код без неё падает с ошибкой 500 на каждом запросе.
+
+Миграция `006_add_users_token_version.sql` (отзыв сессий при смене пароля) идемпотентна (`IF NOT EXISTS`) и выполняется мгновенно:
+
+```
+# Render: External Database URL из Connect → External Connection
+psql "<External Database URL>" -v ON_ERROR_STOP=1 -f db/migrations/006_add_users_token_version.sql
+
+# docker compose: база уже запущена
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < db/migrations/006_add_users_token_version.sql
+```
+
+Затем деплой нового кода (push в `main` или `docker compose up -d --build`). Токены, выданные до миграции, продолжают работать, так что пользователей не выкидывает.
+
 ## Вариант 2. Свой сервер (docker compose + nginx)
 
 Схема: `интернет → nginx:80/443 → app:3000 → db:5432`. Наружу открыт только nginx; `app` и `db` видны лишь во внутренней сети compose.

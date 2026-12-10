@@ -62,15 +62,15 @@ class MockDb {
       };
     }
 
-    if (/UPDATE users SET name = \$1 WHERE id = \$2/i.test(text)) {
-      const user = this.users.find((u) => u.id === Number(params[1]));
+    if (/UPDATE users SET name = \$1 WHERE id = \$2 AND token_version = \$3/i.test(text)) {
+      const user = this.users.find((u) => u.id === Number(params[1]) && u.token_version === Number(params[2]));
       if (!user) return { rows: [], rowCount: 0 };
       user.name = params[0];
       return { rows: [{ id: user.id, name: user.name, email: user.email, token_version: user.token_version }], rowCount: 1 };
     }
 
-    if (/UPDATE users SET password_hash = \$1, token_version = token_version \+ 1 WHERE id = \$2/i.test(text)) {
-      const user = this.users.find((u) => u.id === Number(params[1]));
+    if (/UPDATE users SET password_hash = \$1, token_version = token_version \+ 1 WHERE id = \$2 AND token_version = \$3/i.test(text)) {
+      const user = this.users.find((u) => u.id === Number(params[1]) && u.token_version === Number(params[2]));
       if (!user) return { rows: [], rowCount: 0 };
       user.password_hash = params[0];
       user.token_version += 1;

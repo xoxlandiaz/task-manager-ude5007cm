@@ -43,3 +43,4 @@ async function auth(req, res, next) {
 }
 
 module.exports = auth;
+module.exports.SESSION_ENDED = SESSION_ENDED;

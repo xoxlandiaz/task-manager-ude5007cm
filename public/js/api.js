@@ -69,7 +69,9 @@ const Api = (() => {
     if (!response.ok) {
       // Expired or missing token: start again from the login page.
       // Not on /auth/login itself, where 401 just means "wrong password".
-      if (response.status === 401 && !path.startsWith('/auth/')) {
+      // Not when the token has been replaced while the request was in flight
+      // (password change): the 401 is about the old token, not the new one.
+      if (response.status === 401 && !path.startsWith('/auth/') && getToken() === token) {
         clearSession();
         window.location.href = 'login.html';
       }

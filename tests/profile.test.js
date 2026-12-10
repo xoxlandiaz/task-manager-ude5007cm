@@ -80,6 +80,29 @@ describe('Profile and my tasks (/api/users/me)', () => {
       expect((await auth(request(app).get('/api/projects'), res.body.token)).status).toBe(200);
     });
 
+    it('does not mint a fresh token for a rename that races a password change', async () => {
+      // The middleware reads the old version, then the password change commits
+      // before the rename's UPDATE runs: simulated by answering the
+      // middleware's query with the stale version.
+      mockDb.users[0].token_version = 1;
+      const realQuery = mockDb.query.bind(mockDb);
+      const spy = jest.spyOn(mockDb, 'query').mockImplementation((sql, params) => (
+        /SELECT token_version FROM users/.test(sql)
+          ? Promise.resolve({ rows: [{ token_version: 0 }], rowCount: 1 })
+          : realQuery(sql, params)));
+      try {
+        const rename = await auth(request(app).put('/api/users/me')).send({ name: 'Attacker' });
+        expect(rename.status).toBe(401);
+        expect(rename.body).not.toHaveProperty('token');
+        const change = await auth(request(app).put('/api/users/me/password'))
+          .send({ current_password: 'Password123!', new_password: 'Attacker456!' });
+        expect(change.status).toBe(401);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(mockDb.users[0].name).toBe('Test User');
+    });
+
     it('accepts tokens issued before token_version existed (no ver) as version 0', async () => {
       const { signToken } = require('../server/utils/jwt');
       const legacy = signToken({ id: user.id, email: user.email, name: user.name });
