@@ -1,6 +1,8 @@
 # Render Blueprint: веб-сервис + PostgreSQL.
 # Render -> New -> Blueprint -> выбрать этот репозиторий.
 # HTTPS и прокси даёт сам Render, nginx здесь не нужен.
+# Миграции применяются при каждом старте (npm run migrate): на бесплатном плане
+# нет pre-deploy шага, а все миграции можно безопасно выполнять повторно.
 
 databases:
   - name: crewdo-db
@@ -15,7 +17,7 @@ services:
     plan: free
     branch: main
     buildCommand: npm ci
-    startCommand: npm start
+    startCommand: npm run migrate && npm start
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
@@ -33,3 +35,7 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 1d
+      # Адрес фронтенда на Vercel, например https://crewdo.vercel.app
+      # (несколько через запятую). Render спросит значение при создании Blueprint.
+      - key: CORS_ORIGIN
+        sync: false

@@ -4,6 +4,8 @@ const helmet = require('helmet');
 const pool = require('./db/pool');
 const errorHandler = require('./middleware/errorHandler');
 const rejectNullBytes = require('./middleware/rejectNullBytes');
+const cors = require('./middleware/cors');
+const config = require('./config');
 
 const authRoutes = require('./routes/auth.routes');
 const usersRoutes = require('./routes/users.routes');
@@ -41,6 +43,10 @@ app.use(helmet({
     },
   },
 }));
+
+// A frontend on another origin (Vercel) calls the API directly, not through a
+// proxy, so req.ip stays the visitor's address for the rate limits.
+app.use('/api', cors(config.corsOrigins));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
