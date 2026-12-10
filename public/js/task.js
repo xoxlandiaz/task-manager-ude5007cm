@@ -29,7 +29,7 @@
 
   // ---------- Task ----------
   function renderTask() {
-    document.title = `${task.title} · TaskFlow`;
+    document.title = `${task.title} · Crewdo`;
     document.getElementById('crumb-task').textContent = task.title;
     const title = document.getElementById('task-title');
     title.classList.remove('placeholder-glow');
@@ -166,6 +166,10 @@
       const crumb = document.getElementById('crumb-project');
       crumb.textContent = project.name;
       crumb.href = `project.html?id=${project.id}`;
+      // Only the task's creator or the project owner may delete it
+      const me = Api.getUser() || {};
+      const canDelete = task.created_by === me.id || project.role === 'owner';
+      document.getElementById('delete-task-button').classList.toggle('d-none', !canDelete);
       renderMembers(members);
       renderTask();
       renderComments();

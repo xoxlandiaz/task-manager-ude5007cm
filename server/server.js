@@ -5,7 +5,7 @@ const pool = require('./db/pool');
 const PORT = config.port;
 
 const server = app.listen(PORT, () => {
-  console.log(`TaskFlow server running on http://localhost:${PORT} in ${config.nodeEnv} mode`);
+  console.log(`Crewdo server running on http://localhost:${PORT} in ${config.nodeEnv} mode`);
 });
 
 // Graceful shutdown: on a redeploy or `docker compose stop` the platform sends

@@ -1,11 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const usersController = require('../controllers/users.controller');
+const authController = require('../controllers/auth.controller');
 const authMiddleware = require('../middleware/auth');
 
 router.use(authMiddleware);
 
-router.get('/me', usersController.getMe);
+// Same handler as GET /api/auth/me, kept under /users for API consumers.
+router.get('/me', authController.me);
 // There is deliberately no user list or lookup by id: it would hand every
 // account's email to anyone who registers. Members are added by exact email.
 

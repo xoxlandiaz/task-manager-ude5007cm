@@ -13,7 +13,7 @@
 
 - `server/server.js` слушает `process.env.PORT`.
 - Подключение к БД через `process.env.DATABASE_URL`; при `DATABASE_SSL=true` передавать в `pg` `ssl: { rejectUnauthorized: false }`.
-- `GET /api/health` отвечает `200` (Render проверяет его при каждом деплое).
+- `GET /api/health` отвечает `200`, если база доступна, и `503`, если нет (Render проверяет его при каждом деплое).
 - `app.set('trust proxy', 1)` — приложение работает за прокси (Render или nginx).
 - `app.use(express.static('public'))` — нужно для Render, где nginx нет.
 
@@ -21,15 +21,15 @@
 
 1. Render → **New → Blueprint** → подключить репозиторий `task-manager-ude5007cm`.
 2. Render прочитает `render.yaml` и создаст:
-   - PostgreSQL `task-manager-db` (план free);
-   - веб-сервис `task-manager`: `npm ci` → `npm start`.
+   - PostgreSQL `crewdo-db` (план free);
+   - веб-сервис `crewdo`: `npm ci` → `npm start`.
    `DATABASE_URL` подставляется из базы автоматически, `JWT_SECRET` генерируется.
 3. Создать таблицы: в базе открыть **Connect → External Connection**, скопировать External Database URL и применить все миграции по порядку (001 → 005), затем при желании демо-данные:
    ```
    for f in db/migrations/*.sql; do psql "<External Database URL>" -v ON_ERROR_STOP=1 -f "$f"; done
    psql "<External Database URL>" -f db/seeds/001_demo.sql
    ```
-4. Открыть `https://task-manager-XXXX.onrender.com`. HTTPS включён сам.
+4. Открыть `https://crewdo-XXXX.onrender.com`. HTTPS включён сам.
 
 Каждый push в `main` запускает автодеплой. Деплой стоит делать только при зелёном CI.
 
@@ -68,10 +68,14 @@ docker compose up --build
        server_name example.com;
        ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
        ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
-       # ...те же location, что и в блоке listen 80
+       # ...всё содержимое блока listen 80, кроме listen и server_name:
+       # root, gzip, ЧЕТЫРЕ строки add_header (CSP и др.) и все location
    }
    ```
    В блоке `listen 80` оставить только `return 301 https://$host$request_uri;`.
+   Строки `add_header` обязательно перенести в блок 443: иначе страницы останутся без CSP, а в location
+   стоят `proxy_hide_header`, так что пропадут и заголовки самого Express. Проверка:
+   `curl -sI https://example.com/ | grep -i content-security-policy`.
 6. `docker compose up -d`. Продление сертификата: `sudo certbot renew` (раз в 60–90 дней, можно cron).
 
 ## CI

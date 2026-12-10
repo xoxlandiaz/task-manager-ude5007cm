@@ -53,9 +53,17 @@ const Ui = (() => {
     });
   }
 
+  // Today's date as YYYY-MM-DD in the user's own time zone. (toISOString()
+  // would give the UTC date, which is a different day for part of the day.)
+  function localToday() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
   function isOverdue(task) {
     if (!task.due_date || task.status === 'done') return false;
-    return task.due_date.slice(0, 10) < new Date().toISOString().slice(0, 10);
+    return task.due_date.slice(0, 10) < localToday();
   }
 
   const STATUS_LABELS = { todo: 'To do', in_progress: 'In progress', done: 'Done' };
@@ -114,14 +122,16 @@ const Ui = (() => {
     }
   }
 
-  // Ask "Are you sure?" in the page's #confirm-modal. Resolves true on "Delete".
+  // Ask "Are you sure?" in the page's #confirm-modal. Resolves true when the
+  // red button (labelled "Delete" unless told otherwise) is pressed.
   // (The browser's confirm() would also work, but it can't be styled.)
-  function confirmDelete(text) {
+  function confirmDelete(text, actionLabel = 'Delete') {
     const modalElement = document.getElementById('confirm-modal');
     const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
     document.getElementById('confirm-text').textContent = text;
+    const button = document.getElementById('confirm-button');
+    button.textContent = actionLabel;
     return new Promise((resolve) => {
-      const button = document.getElementById('confirm-button');
       let confirmed = false;
       const onClick = () => { confirmed = true; modal.hide(); };
       button.addEventListener('click', onClick, { once: true });

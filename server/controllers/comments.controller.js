@@ -40,8 +40,7 @@ async function listComments(req, res, next) {
         c.user_id,
         c.body,
         c.created_at,
-        u.name AS author_name,
-        u.email AS author_email
+        u.name AS author_name
       FROM comments c
       JOIN users u ON u.id = c.user_id
       WHERE c.task_id = $1
@@ -105,8 +104,7 @@ async function createComment(req, res, next) {
         c.user_id,
         c.body,
         c.created_at,
-        u.name AS author_name,
-        u.email AS author_email
+        u.name AS author_name
       FROM comments c
       JOIN users u ON u.id = c.user_id
       WHERE c.id = $1`,

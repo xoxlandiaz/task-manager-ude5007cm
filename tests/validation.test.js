@@ -37,6 +37,26 @@ describe('Input validation edge cases', () => {
     taskId = task.body.id;
   });
 
+  describe('length limits on free text', () => {
+    const long = (n) => 'x'.repeat(n);
+
+    it('rejects a comment longer than 2000 characters and accepts exactly 2000', async () => {
+      expectFieldError(await auth(request(app).post(`/api/tasks/${taskId}/comments`)).send({ body: long(2001) }), 'body');
+      const ok = await auth(request(app).post(`/api/tasks/${taskId}/comments`)).send({ body: long(2000) });
+      expect(ok.status).toBe(201);
+    });
+
+    it('rejects a project or task description longer than 5000 characters', async () => {
+      expectFieldError(await auth(request(app).post('/api/projects')).send({ name: 'P', description: long(5001) }), 'description');
+      expectFieldError(await auth(request(app).put(`/api/projects/${projectId}`)).send({ name: 'P', description: long(5001) }), 'description');
+      expectFieldError(await auth(request(app).post(`/api/projects/${projectId}/tasks`)).send({ title: 'T', description: long(5001) }), 'description');
+      expectFieldError(await auth(request(app).put(`/api/tasks/${taskId}`)).send({ description: long(5001) }), 'description');
+
+      const ok = await auth(request(app).put(`/api/tasks/${taskId}`)).send({ description: long(5000) });
+      expect(ok.status).toBe(200);
+    });
+  });
+
   describe('parseId', () => {
     it('accepts positive integers that fit a PostgreSQL INTEGER', () => {
       expect(parseId('1')).toBe(1);

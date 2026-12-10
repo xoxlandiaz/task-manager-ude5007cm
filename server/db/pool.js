@@ -6,6 +6,9 @@ types.setTypeParser(1082, (val) => val);
 
 const poolConfig = {
   connectionString: config.databaseUrl,
+  // Give up on a new connection after 5 s instead of waiting for the OS TCP
+  // timeout, so /api/health answers 503 quickly when the database is down.
+  connectionTimeoutMillis: 5000,
 };
 
 if (config.databaseSsl) {

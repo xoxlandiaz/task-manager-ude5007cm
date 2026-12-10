@@ -24,6 +24,11 @@ class MockDb {
       return { rows: [], rowCount: 0 };
     }
 
+    // Health check
+    if (/^SELECT 1$/i.test(text)) {
+      return { rows: [{ '?column?': 1 }], rowCount: 1 };
+    }
+
     // --- USERS ---
     // SELECT id FROM users WHERE email = $1
     // SELECT id, name, email, password_hash FROM users WHERE email = $1
@@ -295,10 +300,11 @@ class MockDb {
     }
 
     // Check task existence
-    if (/SELECT project_id, assignee_id FROM tasks WHERE id = \$1/i.test(text) || /SELECT project_id FROM tasks WHERE id = \$1/i.test(text)) {
+    if (/SELECT project_id(, (assignee_id|created_by))? FROM tasks WHERE id = \$1/i.test(text)) {
       const taskId = Number(params[0]);
       const t = this.tasks.find((task) => task.id === taskId);
-      return { rows: t ? [{ project_id: t.project_id, assignee_id: t.assignee_id }] : [], rowCount: t ? 1 : 0 };
+      const row = t && { project_id: t.project_id, assignee_id: t.assignee_id, created_by: t.created_by };
+      return { rows: t ? [row] : [], rowCount: t ? 1 : 0 };
     }
 
     // Insert task
@@ -365,7 +371,6 @@ class MockDb {
           return {
             ...c,
             author_name: user.name,
-            author_email: user.email,
           };
         });
       return { rows, rowCount: rows.length };
@@ -381,7 +386,6 @@ class MockDb {
         rows: [{
           ...c,
           author_name: user.name,
-          author_email: user.email,
         }],
         rowCount: 1,
       };

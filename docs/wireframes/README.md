@@ -19,7 +19,7 @@ Interactive canvas (private, owner only): https://claude.ai/artifact/NwVDdn6Z5GZ
 
 ## Design direction
 
-- Flat style, primary teal, orange accent, Plus Jakarta Sans.
+- Flat style. The wireframes were drawn before the rebrand in the original teal palette; the current Crewdo brand is indigo primary, amber accent and Inter (tokens in `public/css/styles.css`).
 - Accessibility: text contrast at least 4.5:1, visible keyboard focus, labels on every input, priority shown as text as well as colour.
 - Responsive checks at 375, 768, 1024 and 1440px.
 

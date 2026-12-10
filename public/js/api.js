@@ -10,8 +10,8 @@
  * Loaded with a plain <script> tag, so it exposes one global object: Api.
  */
 const Api = (() => {
-  const TOKEN_KEY = 'taskflow_token';
-  const USER_KEY = 'taskflow_user';
+  const TOKEN_KEY = 'crewdo_token';
+  const USER_KEY = 'crewdo_user';
 
   function getToken() {
     return localStorage.getItem(TOKEN_KEY);

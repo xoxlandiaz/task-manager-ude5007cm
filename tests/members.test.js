@@ -71,7 +71,7 @@ describe('Project Members API (/api/projects/:id/members)', () => {
         .send({ email: 'nonexistent@example.com' });
 
       expect(res.status).toBe(404);
-      expect(res.body.error).toBe('No TaskFlow account uses this email.');
+      expect(res.body.error).toBe('No Crewdo account uses this email.');
       expect(Array.isArray(res.body.details)).toBe(true);
     });
 
@@ -116,13 +116,58 @@ describe('Project Members API (/api/projects/:id/members)', () => {
         .send({ email: 'colleague@example.com' });
     });
 
-    it('should forbid non-owner from removing members', async () => {
+    it('should forbid a member from removing another member', async () => {
+      const third = await request(app).post('/api/auth/register').send({
+        name: 'Third User',
+        email: 'third@example.com',
+        password: 'Password123!',
+      });
+      await request(app)
+        .post(`/api/projects/${projectId}/members`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ email: 'third@example.com' });
+
       const res = await request(app)
-        .delete(`/api/projects/${projectId}/members/${memberUser.id}`)
+        .delete(`/api/projects/${projectId}/members/${third.body.user.id}`)
         .set('Authorization', `Bearer ${memberToken}`);
 
       expect(res.status).toBe(403);
       expect(Array.isArray(res.body.details)).toBe(true);
+    });
+
+    it('should let a member leave the project, unassigning their tasks', async () => {
+      const taskRes = await request(app)
+        .post(`/api/projects/${projectId}/tasks`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ title: 'Colleague Task', assignee_id: memberUser.id });
+
+      const res = await request(app)
+        .delete(`/api/projects/${projectId}/members/${memberUser.id}`)
+        .set('Authorization', `Bearer ${memberToken}`);
+      expect(res.status).toBe(204);
+
+      const project = await request(app)
+        .get(`/api/projects/${projectId}`)
+        .set('Authorization', `Bearer ${memberToken}`);
+      expect(project.status).toBe(403);
+
+      const task = await request(app)
+        .get(`/api/tasks/${taskRes.body.id}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+      expect(task.body.assignee_id).toBeNull();
+    });
+
+    it('should not let a non-member remove anyone', async () => {
+      const outsider = await request(app).post('/api/auth/register').send({
+        name: 'Outsider',
+        email: 'outsider@example.com',
+        password: 'Password123!',
+      });
+
+      const res = await request(app)
+        .delete(`/api/projects/${projectId}/members/${outsider.body.user.id}`)
+        .set('Authorization', `Bearer ${outsider.body.token}`);
+      expect(res.status).toBe(403);
     });
 
     it('should return 400 when trying to remove the owner', async () => {

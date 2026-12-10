@@ -1,5 +1,7 @@
 const express = require('express');
 const path = require('path');
+const helmet = require('helmet');
+const pool = require('./db/pool');
 const errorHandler = require('./middleware/errorHandler');
 const rejectNullBytes = require('./middleware/rejectNullBytes');
 
@@ -17,13 +19,45 @@ app.set('trust proxy', 1);
 // Do not advertise the framework in response headers.
 app.disable('x-powered-by');
 
+// Security headers. The CSP allows our own files plus the two CDNs the pages
+// use (Bootstrap from jsDelivr, the font from Google Fonts). Inline style
+// attributes are allowed because the markup and ui.js use a few of them;
+// scripts must come from files, never inline. nginx/nginx.conf sends the same
+// policy when nginx serves public/ itself: keep the two in step.
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://cdn.jsdelivr.net'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:'],
+      connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+  },
+}));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use('/api', rejectNullBytes);
 
-// Health check endpoint
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
+// Health check: also asks the database, so the platform sees the service as
+// down when PostgreSQL is unreachable instead of reporting it healthy.
+app.get('/api/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ status: 'ok' });
+  } catch (err) {
+    if (process.env.NODE_ENV !== 'test') {
+      console.error('Health check: database query failed:', err.message);
+    }
+    res.status(503).json({ status: 'error', error: 'Database is not reachable', details: [] });
+  }
 });
 
 // REST API routes

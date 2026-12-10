@@ -270,17 +270,47 @@ describe('Tasks API (/api/tasks and /api/projects/:id/tasks)', () => {
       expect(Array.isArray(res.body.details)).toBe(true);
     });
 
-    it('should delete task and return 204 for project member', async () => {
+    it('should forbid a member from deleting a task someone else created', async () => {
       const res = await request(app)
         .delete(`/api/tasks/${taskId}`)
         .set('Authorization', `Bearer ${memberToken}`);
 
-      expect(res.status).toBe(204);
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe('Only the task creator or the project owner can delete this task.');
 
       const check = await request(app)
         .get(`/api/tasks/${taskId}`)
         .set('Authorization', `Bearer ${memberToken}`);
+      expect(check.status).toBe(200);
+    });
+
+    it('should let a member delete a task they created', async () => {
+      const own = await request(app)
+        .post(`/api/projects/${projectId}/tasks`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({ title: 'Member task' });
+
+      const res = await request(app)
+        .delete(`/api/tasks/${own.body.id}`)
+        .set('Authorization', `Bearer ${memberToken}`);
+      expect(res.status).toBe(204);
+
+      const check = await request(app)
+        .get(`/api/tasks/${own.body.id}`)
+        .set('Authorization', `Bearer ${memberToken}`);
       expect(check.status).toBe(404);
+    });
+
+    it('should let the project owner delete a task a member created', async () => {
+      const own = await request(app)
+        .post(`/api/projects/${projectId}/tasks`)
+        .set('Authorization', `Bearer ${memberToken}`)
+        .send({ title: 'Member task' });
+
+      const res = await request(app)
+        .delete(`/api/tasks/${own.body.id}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+      expect(res.status).toBe(204);
     });
   });
 });

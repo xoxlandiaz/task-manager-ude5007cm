@@ -342,7 +342,7 @@ async function addMember(req, res, next) {
 
     if (userRes.rows.length === 0) {
       return res.status(404).json({
-        error: 'No TaskFlow account uses this email.',
+        error: 'No Crewdo account uses this email.',
         details: [],
       });
     }
@@ -404,7 +404,11 @@ async function removeMember(req, res, next) {
       [projectId, req.user.id]
     );
 
-    if (ownerCheck.rows.length === 0 || ownerCheck.rows[0].role !== 'owner') {
+    // The owner can remove anyone else; a member can remove only themselves
+    // (leave the project).
+    const isOwner = ownerCheck.rows.length > 0 && ownerCheck.rows[0].role === 'owner';
+    const isLeaving = ownerCheck.rows.length > 0 && userId === req.user.id;
+    if (!isOwner && !isLeaving) {
       return res.status(403).json({
         error: 'Only the project owner can remove members.',
         details: [],

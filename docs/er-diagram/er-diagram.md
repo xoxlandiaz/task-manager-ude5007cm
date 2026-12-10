@@ -1,4 +1,4 @@
-# ER-диаграмма: Task & Project Management
+# ER-диаграмма: Crewdo
 
 ```mermaid
 erDiagram
