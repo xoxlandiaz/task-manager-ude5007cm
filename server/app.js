@@ -48,8 +48,15 @@ app.use(helmet({
 // proxy, so req.ip stays the visitor's address for the rate limits.
 app.use('/api', cors(config.corsOrigins));
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+// Request size limit. A body is held in memory before it is parsed, so an
+// unbounded one could exhaust the server. The largest legitimate body is a
+// task with a 5000-character description: about 15 KB in UTF-8 even if every
+// character takes 3 bytes. 64 KB leaves room for that and refuses anything
+// bigger with 413 before it is parsed. (Express's own default is 100 KB;
+// nginx, when used, also caps bodies at 1 MB with client_max_body_size.)
+const BODY_LIMIT = '64kb';
+app.use(express.json({ limit: BODY_LIMIT }));
+app.use(express.urlencoded({ extended: false, limit: BODY_LIMIT }));
 app.use('/api', rejectNullBytes);
 
 // Health check: also asks the database, so the platform sees the service as
