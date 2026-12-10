@@ -5,4 +5,4 @@
 - `er-diagram/` — ER-диаграмма (БД)
 - `install-guide.md`, `user-guide.md` — установка и руководство (DevOps / фронтенд)
 - `screenshots/` — скриншоты для отчёта
-- `ai-declaration.md` — декларация использования ИИ (Amber)
+- `ai-declaration.md` — декларация использования ИИ (категорию уточнить: модуль разрешает Green)
