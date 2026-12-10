@@ -30,9 +30,11 @@ The token comes from register or login and is valid for `JWT_EXPIRES_IN` (defaul
 | `403` | Signed in, but not allowed: not a member of the project, or the action is for the owner only |
 | `404` | The project, task, comment or user does not exist |
 | `409` | Already exists: the email is registered, or the user is already a member |
+| `429` | Too many failed logins or sign-ups from one IP; try again in 15 minutes |
 | `500` | Unexpected server error. The message is always `Internal server error` |
+| `503` | Only from `GET /health`: the database is not reachable |
 
-**Access rules.** A user sees a project, its tasks and its comments only as a member of that project. Any member can create, edit and delete tasks and write comments. Only the owner can rename or delete the project and add or remove members.
+**Access rules.** A user sees a project, its tasks and its comments only as a member of that project. Any member can create and edit tasks and write comments. A task or a comment can be deleted by its author or by the project owner. Only the owner can rename or delete the project and add or remove members; a member can leave a project on their own.
 
 **Formats.** Timestamps are ISO 8601 in UTC (`2026-11-12T05:13:35.319Z`). `due_date` is a plain date, `YYYY-MM-DD`. Text fields are trimmed; an empty optional text is stored as `null`.
 
@@ -44,7 +46,7 @@ The token comes from register or login and is valid for `JWT_EXPIRES_IN` (defaul
 | POST | `/auth/register` | Create an account | anyone |
 | POST | `/auth/login` | Sign in | anyone |
 | GET | `/auth/me` | Current user | signed in |
-| GET | `/users/me` | Current user | signed in |
+| GET | `/users/me` | Current user (same as `/auth/me`) | signed in |
 | GET | `/projects` | My projects | signed in |
 | POST | `/projects` | Create a project | signed in |
 | GET | `/projects/:id` | One project | member |
@@ -52,12 +54,12 @@ The token comes from register or login and is valid for `JWT_EXPIRES_IN` (defaul
 | DELETE | `/projects/:id` | Delete a project with its tasks and comments | owner |
 | GET | `/projects/:id/members` | Project members | member |
 | POST | `/projects/:id/members` | Add a member by email | owner |
-| DELETE | `/projects/:id/members/:userId` | Remove a member | owner |
+| DELETE | `/projects/:id/members/:userId` | Remove a member, or leave the project | owner, or the member themselves |
 | GET | `/projects/:id/tasks` | Tasks of a project | member |
 | POST | `/projects/:id/tasks` | Create a task | member |
 | GET | `/tasks/:id` | One task | member |
 | PUT | `/tasks/:id` | Update a task (any subset of fields) | member |
-| DELETE | `/tasks/:id` | Delete a task with its comments | member |
+| DELETE | `/tasks/:id` | Delete a task with its comments | member who created it, or the project owner |
 | GET | `/tasks/:id/comments` | Comments of a task | member |
 | POST | `/tasks/:id/comments` | Add a comment | member |
 | DELETE | `/comments/:id` | Delete a comment | member who is the author, or the project owner |
@@ -68,8 +70,16 @@ The token comes from register or login and is valid for `JWT_EXPIRES_IN` (defaul
 
 ### GET /health
 
+Also checks that the database answers. `200`:
+
 ```json
 { "status": "ok" }
+```
+
+`503` when the database is not reachable:
+
+```json
+{ "status": "error", "error": "Database is not reachable", "details": [] }
 ```
 
 ## Auth
@@ -91,13 +101,13 @@ The token comes from register or login and is valid for `JWT_EXPIRES_IN` (defaul
 }
 ```
 
-Errors: `400` validation, `409` email already registered.
+Errors: `400` validation, `409` email already registered, `429` after `REGISTER_LIMIT` accounts (default 20) were created from one IP in 15 minutes. Failed attempts (`400`, `409`) do not count.
 
 ### POST /auth/login
 
 Body: `email`, `password`. `200` returns the same `{ token, user }` as register.
 
-Errors: `400` validation, `401` `Invalid email or password` (the same message for an unknown email and a wrong password).
+Errors: `400` validation, `401` `Invalid email or password` (the same message for an unknown email and a wrong password), `429` after `LOGIN_FAILURE_LIMIT` wrong passwords (default 10) from one IP in 15 minutes. Only `401` answers count towards the limit: successful logins and server errors do not.
 
 ### GET /auth/me
 
@@ -147,7 +157,7 @@ A project object:
 | Field | Rules |
 |---|---|
 | `name` | required, up to 150 characters |
-| `description` | optional text or `null` |
+| `description` | optional text or `null`, up to 5000 characters |
 
 `201` the project object. The creator becomes its owner. Errors: `400`.
 
@@ -192,7 +202,9 @@ Errors: `400`, `403` not the owner, `404` no project or no account with this ema
 
 `204`, no body. The removed user's tasks in this project stay, but become unassigned.
 
-Errors: `400` invalid id or the user is the owner (the owner cannot be removed), `403` not the owner, `404` no project or the user is not a member.
+The owner can remove any member. A member can remove only themselves, which is how they leave the project.
+
+Errors: `400` invalid id or the user is the owner (the owner cannot be removed or leave), `403` neither the owner nor the member themselves, `404` no project or the user is not a member.
 
 ## Tasks
 
@@ -219,7 +231,7 @@ A task object:
 | Field | Rules |
 |---|---|
 | `title` | required on create, up to 200 characters |
-| `description` | optional text or `null` |
+| `description` | optional text or `null`, up to 5000 characters |
 | `status` | `todo` (default), `in_progress` or `done` |
 | `priority` | `low`, `medium` (default) or `high` |
 | `assignee_id` | id of a project member, or `null` for unassigned |
@@ -249,7 +261,7 @@ Partial update: send only the fields to change, at least one. Fields that are no
 
 ### DELETE /tasks/:id
 
-`204`, no body. Errors: `400`, `403`, `404`.
+`204`, no body. Allowed for the member who created the task and for the project owner. Errors: `400`, `403`, `404`.
 
 ## Comments
 
@@ -262,8 +274,7 @@ A comment object:
   "user_id": 2,
   "body": "Done, please review",
   "created_at": "2026-11-12T05:13:35.404Z",
-  "author_name": "Maria Ivanova",
-  "author_email": "maria@example.com"
+  "author_name": "Maria Ivanova"
 }
 ```
 
@@ -273,7 +284,7 @@ A comment object:
 
 ### POST /tasks/:id/comments
 
-Body: `body`, required non-empty text. `201` the comment object. Errors: `400`, `403`, `404`.
+Body: `body`, required non-empty text, up to 2000 characters. `201` the comment object. Errors: `400`, `403`, `404`.
 
 ### DELETE /comments/:id
 

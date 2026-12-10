@@ -88,6 +88,8 @@ describe('Comments API (/api/tasks/:id/comments and /api/comments/:id)', () => {
         body: 'Looks good! Working on it.',
         author_name: 'Member User',
       });
+      // Comments do not hand out the author's email address
+      expect(res.body).not.toHaveProperty('author_email');
     });
   });
 

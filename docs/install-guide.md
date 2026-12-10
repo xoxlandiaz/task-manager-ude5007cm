@@ -12,6 +12,19 @@
 git clone https://github.com/xoxlandiaz/task-manager-ude5007cm.git
 cd task-manager-ude5007cm
 cp .env.example .env
+```
+
+Open `.env` and replace `JWT_SECRET=change-me` with a long random string. Docker runs the app with `NODE_ENV=production`, and in production the server refuses to start with the placeholder secret. Generate one with:
+
+```
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Without Node installed, `openssl rand -hex 48` gives an equally good value.
+
+Then start everything:
+
+```
 docker compose up --build
 ```
 
@@ -77,5 +90,7 @@ CI runs it this way on every push.
 | `DATABASE_SSL` | `true` for SSL connections to a cloud database | `false` |
 | `JWT_SECRET` | secret used to sign JWT tokens | long random string |
 | `JWT_EXPIRES_IN` | token lifetime | `1d` |
+| `LOGIN_FAILURE_LIMIT` | wrong passwords allowed per IP in 15 minutes; `0` turns the limit off (default `10`). `npm test` always runs with both limits off | `10` |
+| `REGISTER_LIMIT` | accounts that can be created per IP in 15 minutes; `0` turns the limit off (default `20`) | `20` |
 
 Deployment: see [DEPLOY.md](../DEPLOY.md).

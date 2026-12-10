@@ -314,7 +314,7 @@ async function deleteTask(req, res, next) {
       });
     }
 
-    const checkTask = await pool.query('SELECT project_id FROM tasks WHERE id = $1', [taskId]);
+    const checkTask = await pool.query('SELECT project_id, created_by FROM tasks WHERE id = $1', [taskId]);
     if (checkTask.rows.length === 0) {
       return res.status(404).json({
         error: 'This task does not exist.',
@@ -322,16 +322,25 @@ async function deleteTask(req, res, next) {
       });
     }
 
-    const { project_id: projectId } = checkTask.rows[0];
+    const { project_id: projectId, created_by: createdBy } = checkTask.rows[0];
 
     const memberCheck = await pool.query(
-      'SELECT 1 FROM project_members WHERE project_id = $1 AND user_id = $2',
+      'SELECT role FROM project_members WHERE project_id = $1 AND user_id = $2',
       [projectId, req.user.id]
     );
 
     if (memberCheck.rows.length === 0) {
       return res.status(403).json({
         error: 'You are not a member of this project.',
+        details: [],
+      });
+    }
+
+    // Same rule as for comments: the author or the project owner. Any member
+    // may still edit a task (move it on the board, reassign it).
+    if (createdBy !== req.user.id && memberCheck.rows[0].role !== 'owner') {
+      return res.status(403).json({
+        error: 'Only the task creator or the project owner can delete this task.',
         details: [],
       });
     }

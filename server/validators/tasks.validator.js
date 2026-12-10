@@ -1,4 +1,4 @@
-const { isOptionalText, isValidDate, isValidId } = require('./common');
+const { checkDescription, isValidDate, isValidId } = require('./common');
 
 const VALID_STATUSES = ['todo', 'in_progress', 'done'];
 const VALID_PRIORITIES = ['low', 'medium', 'high'];
@@ -9,9 +9,7 @@ const isBlank = (value) => value === undefined || value === null || value === ''
 // priority fall back to the defaults; on update null is rejected, because
 // these columns are NOT NULL.
 function validateTaskFields(body, errors, { allowNullEnums }) {
-  if (!isOptionalText(body.description)) {
-    errors.push({ field: 'description', message: 'Description must be text' });
-  }
+  checkDescription(body.description, errors);
 
   const skipEnum = (value) => value === undefined || (allowNullEnums && value === null);
 

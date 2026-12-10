@@ -7,7 +7,7 @@
  * POST   /api/projects/:id/tasks         "+ Add task"
  * PUT    /api/tasks/:id {status}         move a card with ← / →
  * POST   /api/projects/:id/members       add member by email (owner)
- * DELETE /api/projects/:id/members/:uid  remove member (owner)
+ * DELETE /api/projects/:id/members/:uid  remove member (owner) or leave (yourself)
  * PUT    /api/projects/:id               edit name/description (owner)
  * DELETE /api/projects/:id               delete project (owner)
  */
@@ -47,6 +47,8 @@
     document.getElementById('project-description').textContent = project.description || '';
     document.getElementById('edit-project-button').classList.toggle('d-none', !isOwner());
     memberForm.classList.toggle('d-none', !isOwner());
+    // The owner cannot leave (they would have to delete the project instead)
+    document.getElementById('leave-project-button').classList.toggle('d-none', isOwner());
   }
 
   // ---------- Members ----------
@@ -84,7 +86,15 @@
       try {
         await Api.del(`/projects/${projectId}/members/${member.user_id}`);
         members = members.filter((m) => m.user_id !== member.user_id);
+        // The server unassigns their tasks; show the same on the board
+        tasks.forEach((t) => {
+          if (t.assignee_id === member.user_id) {
+            t.assignee_id = null;
+            t.assignee_name = null;
+          }
+        });
         renderMembers();
+        renderBoard();
         Ui.toast(`${member.name} removed`);
       } catch (error) {
         Ui.toast(error.message);
@@ -115,6 +125,19 @@
         ? 'No TaskFlow account uses this email.'
         : error.message;
       memberFormAlert.classList.remove('d-none');
+    }
+  });
+
+  document.getElementById('leave-project-button').addEventListener('click', async () => {
+    const ok = await Ui.confirmDelete(
+      `Leave "${project.name}"? Your tasks in it become unassigned and only the owner can add you back.`,
+      'Leave');
+    if (!ok) return;
+    try {
+      await Api.del(`/projects/${projectId}/members/${me.id}`);
+      window.location.href = 'dashboard.html';
+    } catch (error) {
+      Ui.toast(error.message);
     }
   });
 

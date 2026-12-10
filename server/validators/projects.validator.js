@@ -1,4 +1,4 @@
-const { emailRegex, isOptionalText } = require('./common');
+const { emailRegex, checkDescription } = require('./common');
 
 // Create and update take the same fields: name (required) and description.
 function validateProject(body = {}) {
@@ -11,9 +11,7 @@ function validateProject(body = {}) {
     errors.push({ field: 'name', message: 'Project name must not exceed 150 characters' });
   }
 
-  if (!isOptionalText(body.description)) {
-    errors.push({ field: 'description', message: 'Description must be text' });
-  }
+  checkDescription(body.description, errors);
 
   return errors;
 }

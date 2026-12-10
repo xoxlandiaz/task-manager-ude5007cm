@@ -286,6 +286,23 @@ describeWithDb('API against a real PostgreSQL database', () => {
       expect((await as(member, request(app).get(`/api/projects/${projectId}`))).status).toBe(403);
     });
 
+    it('lets only the task creator or the owner delete a task, and lets a member leave', async () => {
+      await as(owner, request(app).post(`/api/projects/${projectId}/members`)).send({ email: stranger.email });
+
+      // A member cannot delete a task someone else created...
+      expect((await as(stranger, request(app).delete(`/api/tasks/${taskId}`))).status).toBe(403);
+      // ...but can delete their own, and the owner can delete anyone's
+      const own = await as(stranger, request(app).post(`/api/projects/${projectId}/tasks`)).send({ title: 'Mine' });
+      expect((await as(stranger, request(app).delete(`/api/tasks/${own.body.id}`))).status).toBe(204);
+      const other = await as(stranger, request(app).post(`/api/projects/${projectId}/tasks`)).send({ title: 'Theirs' });
+      expect((await as(owner, request(app).delete(`/api/tasks/${other.body.id}`))).status).toBe(204);
+
+      // Leaving: allowed once, then the project is closed to them
+      expect((await as(stranger, request(app).delete(`/api/projects/${projectId}/members/${stranger.id}`))).status).toBe(204);
+      expect((await as(stranger, request(app).get(`/api/projects/${projectId}`))).status).toBe(403);
+      expect((await as(stranger, request(app).delete(`/api/projects/${projectId}/members/${stranger.id}`))).status).toBe(403);
+    });
+
     it('lets only the owner rename and delete the project; delete cascades', async () => {
       await as(owner, request(app).post(`/api/projects/${projectId}/members`)).send({ email: member.email });
       await as(member, request(app).post(`/api/tasks/${taskId}/comments`)).send({ body: 'Will be cascaded' });
