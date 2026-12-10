@@ -1,6 +1,6 @@
 /*
  * ui.js — small helpers shared by the logged-in pages
- * (dashboard.html, project.html, task.html).
+ * (dashboard.html, my-tasks.html, project.html, task.html, profile.html).
  *
  * - Redirects to login if there is no token.
  * - Fills the user menu in the navbar and handles "Log out".

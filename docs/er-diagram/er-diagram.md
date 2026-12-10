@@ -16,6 +16,7 @@ erDiagram
         varchar name
         varchar email UK
         varchar password_hash
+        int token_version
         timestamptz created_at
     }
     PROJECTS {
@@ -89,4 +90,4 @@ erDiagram
 
 ## Реализация
 
-Схема реализована миграциями `db/migrations/001–005` (порядок users → projects → project_members → tasks → comments), полная склейка лежит в `db/schema.sql`.
+Схема реализована миграциями `db/migrations/001–006` (порядок users → projects → project_members → tasks → comments, затем `users.token_version`), полная склейка лежит в `db/schema.sql`.

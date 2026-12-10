@@ -80,4 +80,35 @@ describe('Rate limits on /api/auth', () => {
     expect(blocked.status).toBe(429);
     expect(blocked.body.details).toEqual([]);
   });
+
+  it('blocks password changes after too many wrong current passwords', async () => {
+    const app = loadApp({ LOGIN_FAILURE_LIMIT: '2' });
+    const { token } = (await request(app).post('/api/auth/register').send(user)).body;
+    const change = (current) => request(app).put('/api/users/me/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ current_password: current, new_password: 'BetterPass456!' });
+
+    for (let i = 0; i < 2; i += 1) {
+      expect((await change('wrong-password')).status).toBe(400);
+    }
+    const blocked = await change(user.password);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toEqual({ error: 'Too many failed password changes. Try again in 15 minutes.', details: [] });
+  });
+
+  it('does not count server errors on password change', async () => {
+    const app = loadApp({ LOGIN_FAILURE_LIMIT: '1' });
+    const { token } = (await request(app).post('/api/auth/register').send(user)).body;
+    const spy = jest.spyOn(app.pool, 'query').mockRejectedValue(new Error('db down'));
+    try {
+      for (let i = 0; i < 3; i += 1) {
+        const res = await request(app).put('/api/users/me/password')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ current_password: user.password, new_password: 'BetterPass456!' });
+        expect(res.status).toBe(500);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
