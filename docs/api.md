@@ -30,6 +30,7 @@ The token comes from register or login and is valid for `JWT_EXPIRES_IN` (defaul
 | `403` | Signed in, but not allowed: not a member of the project, or the action is for the owner only |
 | `404` | The project, task, comment or user does not exist |
 | `409` | Already exists: the email is registered, or the user is already a member |
+| `413` | Request body larger than 64 KB |
 | `429` | Too many failed logins or sign-ups from one IP; try again in 15 minutes |
 | `500` | Unexpected server error. The message is always `Internal server error` |
 | `503` | Only from `GET /health`: the database is not reachable |
