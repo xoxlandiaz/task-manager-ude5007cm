@@ -202,3 +202,9 @@ a:focus-visible, .card-clickable:focus-visible, [tabindex]:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Landing page illustrations (img/*.svg). The SVGs carry their own light panel, so in dark mode they get a soft edge instead of a hard white block. */
+.feature-img { display: block; border-radius: 0.75rem; }
+.demo-img { width: 100%; border-radius: 1rem; box-shadow: 0 0.5rem 1.5rem rgba(30, 27, 75, 0.12); }
+[data-bs-theme="dark"] .feature-img,
+[data-bs-theme="dark"] .demo-img { opacity: 0.92; box-shadow: none; }
