@@ -3,6 +3,7 @@
 Crewdo — full-stack веб-приложение для управления проектами и задачами: Node.js, Express, PostgreSQL, Bootstrap.
 
 - Установка: [docs/install-guide.md](docs/install-guide.md)
+- Руководство пользователя: [docs/user-guide.md](docs/user-guide.md)
 - Деплой: [DEPLOY.md](DEPLOY.md)
 
 | Папка | Зона | Тред |
