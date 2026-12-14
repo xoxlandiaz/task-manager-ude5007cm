@@ -28,7 +28,7 @@ Then start everything:
 docker compose up --build
 ```
 
-Open http://localhost. All migrations from `db/migrations/` are applied on the first start. Demo data: `docker compose exec -T db psql -U postgres -d crewdo < db/seeds/001_demo.sql`.
+Open http://localhost (if port 80 is busy, set `HTTP_PORT=8080` in `.env` and open http://localhost:8080). All migrations from `db/migrations/` are applied on the first start. Demo data: `docker compose exec -T db psql -U postgres -d crewdo < db/seeds/001_demo.sql`.
 Stop: `Ctrl+C`, then `docker compose down` (add `-v` to delete the database).
 
 ## Option B. Run with local Node.js and PostgreSQL
