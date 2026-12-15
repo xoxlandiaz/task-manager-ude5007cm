@@ -1,0 +1,56 @@
+flowchart TB
+  classDef client fill:#EEF2FF,stroke:#4338CA,color:#1E1B4B,text-align:left
+  classDef vercel fill:#FAFAFA,stroke:#27272A,color:#18181B
+  classDef render fill:#F5F3FF,stroke:#7C3AED,color:#2E1065
+  classDef db fill:#ECFDF5,stroke:#047857,color:#022C22
+  classDef gh fill:#FFF7ED,stroke:#C2410C,color:#431407
+  classDef ext fill:#FFFFFF,stroke:#94A3B8,color:#334155,stroke-dasharray:4 3
+
+  subgraph USER["Browser — desktop / mobile"]
+    FE["<b>Frontend (public/)</b><br/>HTML5 pages: index · login · register · dashboard<br/>project board · task · my-tasks · profile<br/>CSS + Bootstrap 5.3 · mobile-first grid<br/>CSS variables · dark theme (theme.js)<br/>Vanilla JS, no framework, no build step<br/>drag-and-drop board · textContent (XSS-safe)"]:::client
+    APIJS["<b>api.js</b> — the only API client<br/>fetch() + JSON<br/>Authorization: Bearer &lt;JWT&gt;<br/>JWT in localStorage · 401 → login"]:::client
+    FE --> APIJS
+  end
+
+  CDN["jsDelivr CDN — Bootstrap<br/>Google Fonts — Inter"]:::ext
+
+  subgraph VERCEL["Vercel — frontend hosting"]
+    VS["<b>task-manager-ude5007cm.vercel.app</b><br/>static files from public/ · auto HTTPS<br/>auto-deploy from GitHub main (Git integration)<br/>build: scripts/vercel-build.js<br/>writes CREWDO_API_URL → js/config.js<br/>vercel.json: CSP · X-Frame-Options DENY<br/>nosniff · Referrer-Policy no-referrer"]:::vercel
+  end
+
+  subgraph RENDER["Render — backend hosting, free plan (render.yaml Blueprint)"]
+    EDGE["<b>crewdo.onrender.com</b><br/>Cloudflare edge + Render proxy<br/>TLS termination · HTTP/2, HTTP/3<br/>X-Forwarded-For (trust proxy = 1)"]:::render
+    PIPE["<b>Node.js 22 + Express 5 — middleware</b><br/>helmet: CSP, HSTS, nosniff<br/>cors.js: CORS_ORIGIN allow-list, OPTIONS → 204<br/>express.json: 64 KB limit (413)<br/>rejectNullBytes: NUL → 400<br/>express-rate-limit: login 10 / register 20 per 15 min"]:::render
+    APP["<b>Application layers (server/)</b><br/>routes/: /api/auth · users · projects · tasks · comments · health<br/>middleware/auth.js: jsonwebtoken HS256, 1 day, token_version<br/>validators/: types, lengths, dates, enums<br/>controllers/: logic + SQL, member/owner checks (403)<br/>utils/: bcrypt (cost 10) · errorHandler → {error, details}"]:::render
+    POOL["<b>db/pool.js</b> — node-postgres (pg)<br/>parameterized queries $1, $2 …<br/>transactions + row locks"]:::render
+    PG[("<b>PostgreSQL</b> (crewdo-db)<br/>users · projects · project_members<br/>tasks · comments<br/>FK · CASCADE · CHECK · UNIQUE · triggers")]:::db
+    OPS["<b>Deploy & config</b><br/>build: npm ci<br/>start: npm run migrate && npm start<br/>db/migrate.js: 6 SQL migrations<br/>health check: GET /api/health<br/>env: DATABASE_URL · JWT_SECRET (generated)<br/>JWT_EXPIRES_IN · CORS_ORIGIN · NODE_VERSION=22"]:::render
+    EDGE --> PIPE --> APP --> POOL
+    POOL -- "internal URL, private network" --> PG
+    OPS -.-> APP
+    OPS -.-> PG
+  end
+
+  subgraph GH["GitHub — xoxlandiaz/task-manager-ude5007cm"]
+    REPO["<b>Git repository</b><br/>main + feature branches<br/>pull requests + code review"]:::gh
+    CI["<b>GitHub Actions CI</b> (ci.yml)<br/>Node 20 and 22 · postgres:16-alpine<br/>Jest + Supertest<br/>130 unit + 22 integration tests<br/>docker compose config + docker build"]:::gh
+    REPO -- "every pull request" --> CI
+  end
+
+  subgraph LOCAL["Local / self-hosted alternative (docker-compose.yml)"]
+    NGINX["nginx 1.27-alpine :80<br/>static public/ · /api → app"]:::gh
+    LAPP["app: Dockerfile node:22-slim"]:::gh
+    LDB[("postgres:16-alpine")]:::db
+    NGINX --> LAPP --> LDB
+  end
+
+  FE == "1 · HTML/CSS/JS over HTTPS" ==> VS
+  FE -.-> CDN
+  APIJS == "2 · REST + JSON over HTTPS<br/>cross-origin, CORS preflight" ==> EDGE
+  REPO -- "push main → autoDeploy" --> OPS
+
+  style USER fill:#F8FAFF,stroke:#4338CA
+  style VERCEL fill:#FFFFFF,stroke:#27272A
+  style RENDER fill:#FBFAFF,stroke:#7C3AED
+  style GH fill:#FFFBF5,stroke:#C2410C
+  style LOCAL fill:#FFFFFF,stroke:#94A3B8,stroke-dasharray:4 3

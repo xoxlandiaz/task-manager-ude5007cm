@@ -2,14 +2,14 @@
 
 ```mermaid
 erDiagram
-    USERS ||--o{ PROJECTS : "владеет"
-    USERS ||--o{ PROJECT_MEMBERS : "участвует"
-    PROJECTS ||--o{ PROJECT_MEMBERS : "имеет участников"
-    PROJECTS ||--o{ TASKS : "содержит"
-    USERS |o--o{ TASKS : "назначен исполнителем"
-    USERS |o--o{ TASKS : "создал"
-    TASKS ||--o{ COMMENTS : "имеет"
-    USERS ||--o{ COMMENTS : "пишет"
+    USERS ||--o{ PROJECTS : "owns"
+    USERS ||--o{ PROJECT_MEMBERS : "is member of"
+    PROJECTS ||--o{ PROJECT_MEMBERS : "has members"
+    PROJECTS ||--o{ TASKS : "contains"
+    USERS |o--o{ TASKS : "is assigned"
+    USERS |o--o{ TASKS : "created"
+    TASKS ||--o{ COMMENTS : "has"
+    USERS ||--o{ COMMENTS : "writes"
 
     USERS {
         int id PK
@@ -36,7 +36,7 @@ erDiagram
     TASKS {
         int id PK
         int project_id FK
-        int assignee_id FK "NULL = не назначена"
+        int assignee_id FK "NULL = unassigned"
         int created_by FK
         varchar title
         text description
